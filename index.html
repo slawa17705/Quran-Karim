@@ -239,6 +239,11 @@
         margin-top: 4px;
     }
 }
+        @media (max-width: 420px) {
+            .book-bottom-bar { padding: 7px 6px calc(7px + env(safe-area-inset-bottom)); gap: 4px; }
+            .bar-btn { height: 34px; padding: 0 7px; font-size: 12px; }
+            #surah-quick-select { max-width: 108px !important; }
+        }
 
     </style>
 
@@ -296,9 +301,13 @@
     </div>
 
     <div class="book-bottom-bar">
-        <select id="surah-quick-select" class="bar-btn" style="max-width:135px;"></select>
-        <div style="display:flex;align-items:center;gap:4px;">
-            <button type="button" id="auto-scroll-btn" class="bar-btn">⏬ Прокрутка</button>
+        <div style="display:flex;align-items:center;gap:5px;min-width:0;">
+            <button type="button" id="bar-prev-surah-btn" class="bar-btn" title="Предыдущая сура">◀</button>
+            <select id="surah-quick-select" class="bar-btn" style="max-width:128px;"></select>
+            <button type="button" id="bar-next-surah-btn" class="bar-btn" title="Следующая сура">▶</button>
+        </div>
+        <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">
+            <button type="button" id="auto-scroll-btn" class="bar-btn">⏬ Авто</button>
             <select id="auto-scroll-speed" class="bar-btn" style="padding:0 4px;">
                 <option value="0.35">0.5×</option>
                 <option value="0.75" selected>1.0×</option>
@@ -307,6 +316,7 @@
             </select>
         </div>
     </div>
+
 </div>
 
 <div id="save-ayah-toast">
@@ -774,6 +784,13 @@
     document.getElementById('next-surah-btn')?.addEventListener('click', () => {
         if (currentSurah < 114) loadAndRenderSurah(currentSurah + 1, 1);
     });
+        document.getElementById('bar-prev-surah-btn')?.addEventListener('click', () => {
+        if (currentSurah > 1) loadAndRenderSurah(currentSurah - 1, 1);
+    });
+    document.getElementById('bar-next-surah-btn')?.addEventListener('click', () => {
+        if (currentSurah < 114) loadAndRenderSurah(currentSurah + 1, 1);
+    });
+
     document.getElementById('book-font-inc')?.addEventListener('click', () => {
         arFontSize = Math.min(42, arFontSize + 2);
         ruFontSize = Math.min(23, ruFontSize + 1);
