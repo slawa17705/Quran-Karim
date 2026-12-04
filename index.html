@@ -990,7 +990,9 @@
             pointerStartX = e.clientX;
             pointerStartY = e.clientY;
             targetEl.classList.add('pressing');
-            try { targetEl.setPointerCapture(e.pointerId); } catch (err) {}
+            if (targetEl.id === 'mini-koran-book') {
+                try { targetEl.setPointerCapture(e.pointerId); } catch (err) {}
+            }
 
             qualificationTimer = setTimeout(() => {
                 if (activePointerId === null || completed) return;
