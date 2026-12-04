@@ -18,6 +18,12 @@ for (const required of ['fetchMushafPageLayout', 'MUSHAF_LAYOUT_BASE_URL', 'mush
   if (!source.includes(required)) throw new Error('Missing Mushaf layout feature: ' + required);
 }
 if (!source.includes('indexedDB.open(DB_NAME, 3)')) throw new Error('Mushaf page cache database must be version 3');
+if (!source.includes("if (loadedMaxSurah >= 114)") || source.includes("loadedMaxSurah < 114 ? loadedMaxSurah + 1 : 1")) {
+  throw new Error('Feed auto-read must stop at the end of the Quran instead of looping back to Al-Fatiha');
+}
+if (!source.includes("autoPageTurn('forward', true)")) throw new Error('Paged auto-read must use the shared page-turn handler');
+if (!source.includes("miniBook?.addEventListener('click'")) throw new Error('Book cover must open on a normal click');
+if (!source.includes("finally {\n                turning = false;\n            }")) throw new Error('Feed page-turn lock must always be released');
 
 const pages = JSON.parse(readFileSync('mushaf-pages.json', 'utf8'));
 const juz = JSON.parse(readFileSync('mushaf-juz.json', 'utf8'));
