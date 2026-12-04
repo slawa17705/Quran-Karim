@@ -21,6 +21,7 @@ if (!source.includes('indexedDB.open(DB_NAME, 3)')) throw new Error('Mushaf page
 
 const pages = JSON.parse(readFileSync('mushaf-pages.json', 'utf8'));
 const juz = JSON.parse(readFileSync('mushaf-juz.json', 'utf8'));
+const qpc2VersePages = JSON.parse(readFileSync('mushaf-qpc2-verse-mapping.json', 'utf8'));
 if (pages.length !== 604 || pages[0].page !== 1 || pages.at(-1).page !== 604) {
   throw new Error('Mushaf page map must contain pages 1–604');
 }
@@ -29,9 +30,14 @@ if (juz.length !== 30 || juz[0].juz !== 1 || juz.at(-1).juz !== 30) {
 }
 for (let i = 0; i < pages.length; i++) {
   if (pages[i].page !== i + 1) throw new Error(`Invalid page index at ${i + 1}`);
+  const verseKey = `${pages[i].sura}:${pages[i].aya}`;
+  const expectedPage = `QPC2_p${String(pages[i].page).padStart(3, '0')}`;
+  if (qpc2VersePages[verseKey] !== expectedPage) {
+    throw new Error(`QPC2 page boundary mismatch for ${verseKey}: expected ${expectedPage}, got ${qpc2VersePages[verseKey]}`);
+  }
   if (i && (pages[i].sura < pages[i - 1].sura ||
       (pages[i].sura === pages[i - 1].sura && pages[i].aya <= pages[i - 1].aya))) {
     throw new Error(`Non-increasing verse boundary at page ${i + 1}`);
   }
 }
-console.log(`Validated ${scripts.length} inline scripts, ${pages.length} pages and ${juz.length} juz.`);
+console.log(`Validated ${scripts.length} inline scripts, ${pages.length} QPC2 page boundaries, ${juz.length} juz and the service worker.`);
