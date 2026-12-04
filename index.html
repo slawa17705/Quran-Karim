@@ -437,10 +437,73 @@
     function esc(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
-    async function loadAndRenderSurah(surahNum, targetAyah = 1, keepAutoScroll = false) {
-        if (!keepAutoScroll) stopAutoScroll();
-        currentSurah = Math.min(114, Math.max(1, Number(surahNum)));
+    let loadedMaxSurah = 1;
+    let isAppendingSurah = false;
 
+    function buildSurahHtmlBlock(surahNum, ayahs, includeDivider) {
+        const saved = getSavedPlace();
+        const isSavedSurah = saved && saved.surahNum === surahNum;
+        const sName = SURAH_NAMES.at(surahNum - 1) || ('Сура ' + surahNum);
+
+        let prefix = '';
+        if (includeDivider) {
+            prefix += '<div class="surah-divider" data-surah="' + surahNum + '" style="margin:28px 0 14px;padding:12px;border-top:2px solid #fbbf24;border-bottom:1px solid rgba(251,191,36,0.35);text-align:center;font-weight:800;font-size:17px;color:#fde047;">' + surahNum + '. ' + esc(sName) + '</div>';
+            if (surahNum !== 1 && surahNum !== 9) {
+                prefix += '<div class="bismillah-header">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>';
+            }
+        }
+
+        return prefix + ayahs.map((a) => {
+            const isSaved = isSavedSurah && saved.ayahNum === a.num;
+            const noteHtml = a.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(a.note) + '</div>' : '';
+            return '<div class="ayah-block ' + (isSaved ? 'saved-ayah' : '') + '" id="page-ayah-' + surahNum + '-' + a.num + '" data-surah="' + surahNum + '" data-ayah="' + a.num + '">' +
+                '<div class="ayah-meta-row"><span>Аят ' + surahNum + ':' + a.num + '</span><span>' + (isSaved ? '🔖 Сохранено (' + esc(saved.savedAt) + ')' : 'Нажмите, чтобы сохранить') + '</span></div>' +
+                '<div class="ayah-ar-text">' + esc(a.ar) + '</div>' +
+                '<div class="ayah-ru-text">' + esc(a.ru) + '</div>' +
+                noteHtml + '</div>';
+        }).join('');
+    }
+
+    function bindAyahClickHandlers(rootEl) {
+        rootEl.querySelectorAll('.ayah-block').forEach((block) => {
+            if (block.dataset.bound) return;
+            block.dataset.bound = '1';
+            block.addEventListener('click', () => {
+                const sNum = Number(block.dataset.surah);
+                const aNum = Number(block.dataset.ayah);
+                selectedAyahToSave = { surahNum: sNum, ayahNum: aNum };
+                const toast = document.getElementById('save-ayah-toast');
+                const lbl = document.getElementById('save-ayah-label');
+                if (lbl) lbl.textContent = sNum + '. ' + (SURAH_NAMES.at(sNum - 1) || '') + ' • Аят ' + aNum;
+                if (toast) toast.style.display = 'flex';
+            });
+        });
+    }
+
+    async function appendNextSurahIfNeeded() {
+        if (isAppendingSurah || loadedMaxSurah >= 114) return;
+        const scrollBox = document.getElementById('book-page-scroll');
+        const container = document.getElementById('book-ayahs-container');
+        if (!scrollBox || !container) return;
+
+        const remaining = scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight;
+        if (remaining > 650) return;
+
+        isAppendingSurah = true;
+        const nextNum = loadedMaxSurah + 1;
+        const ayahs = await fetchSurahWithFallback(nextNum);
+        if (ayahs) {
+            loadedMaxSurah = nextNum;
+            container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(nextNum, ayahs, true));
+            bindAyahClickHandlers(container);
+        }
+        isAppendingSurah = false;
+    }
+
+    async function loadAndRenderSurah(surahNum, targetAyah = 1) {
+        stopAutoScroll();
+        currentSurah = Math.min(114, Math.max(1, Number(surahNum)));
+        loadedMaxSurah = currentSurah;
         if (quickSelect) quickSelect.value = String(currentSurah);
 
         const titleEl = document.getElementById('book-surah-title');
@@ -459,36 +522,16 @@
             return;
         }
 
-        const saved = getSavedPlace();
-        const isSavedSurah = saved && saved.surahNum === currentSurah;
-
-        container.innerHTML = ayahs.map((a) => {
-            const isSaved = isSavedSurah && saved.ayahNum === a.num;
-            const noteHtml = a.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(a.note) + '</div>' : '';
-            return '<div class="ayah-block ' + (isSaved ? 'saved-ayah' : '') + '" id="page-ayah-' + a.num + '" data-ayah="' + a.num + '">' +
-                '<div class="ayah-meta-row"><span>Аят ' + currentSurah + ':' + a.num + '</span><span>' + (isSaved ? '🔖 Сохранено (' + esc(saved.savedAt) + ')' : 'Нажмите, чтобы сохранить') + '</span></div>' +
-                '<div class="ayah-ar-text">' + esc(a.ar) + '</div>' +
-                '<div class="ayah-ru-text">' + esc(a.ru) + '</div>' +
-                noteHtml + '</div>';
-        }).join('');
-
-        container.querySelectorAll('.ayah-block').forEach((block) => {
-            block.addEventListener('click', () => {
-                const aNum = Number(block.dataset.ayah);
-                selectedAyahToSave = { surahNum: currentSurah, ayahNum: aNum };
-                const toast = document.getElementById('save-ayah-toast');
-                const lbl = document.getElementById('save-ayah-label');
-                if (lbl) lbl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '') + ' • Аят ' + aNum;
-                if (toast) toast.style.display = 'flex';
-            });
-        });
+        container.innerHTML = buildSurahHtmlBlock(currentSurah, ayahs, false);
+        bindAyahClickHandlers(container);
 
         if (targetAyah > 1) {
             setTimeout(() => {
-                const el = document.getElementById('page-ayah-' + targetAyah);
+                const el = document.getElementById('page-ayah-' + currentSurah + '-' + targetAyah);
                 if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 90);
         }
+        await appendNextSurahIfNeeded();
     }
 
     document.getElementById('confirm-save-ayah-btn')?.addEventListener('click', () => {
@@ -498,6 +541,7 @@
         if (toast) toast.style.display = 'none';
         loadAndRenderSurah(saved.surahNum, saved.ayahNum);
     });
+
     function stopAutoScroll() {
         autoScrollOn = false;
         if (autoScrollTimer) {
@@ -511,8 +555,6 @@
         }
     }
 
-    let isLoadingNextAuto = false;
-
     function startAutoScroll() {
         if (autoScrollOn) return;
         autoScrollOn = true;
@@ -523,31 +565,27 @@
             btn.classList.add('active');
             btn.textContent = '⏸ Пауза';
         }
-        async function tick() {
+        appendNextSurahIfNeeded();
+
+        function tick() {
             if (!autoScrollOn || !scrollBox) { stopAutoScroll(); return; }
-            if (!isLoadingNextAuto) {
-                const spd = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
-                scrollAcc += spd;
-                if (scrollAcc >= 1) {
-                    const stepPx = Math.floor(scrollAcc);
-                    scrollBox.scrollTop += stepPx;
-                    scrollAcc -= stepPx;
-                }
-                if (scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 4) {
-                    if (currentSurah < 114) {
-                        isLoadingNextAuto = true;
-                        await loadAndRenderSurah(currentSurah + 1, 1, true);
-                        isLoadingNextAuto = false;
-                    } else {
-                        stopAutoScroll();
-                        return;
-                    }
-                }
+            const spd = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
+            scrollAcc += spd;
+            if (scrollAcc >= 1) {
+                const px = Math.floor(scrollAcc);
+                scrollBox.scrollTop += px;
+                scrollAcc -= px;
+            }
+            appendNextSurahIfNeeded();
+            if (loadedMaxSurah >= 114 && scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 6) {
+                stopAutoScroll();
+                return;
             }
             autoScrollTimer = requestAnimationFrame(tick);
         }
         autoScrollTimer = requestAnimationFrame(tick);
     }
+
 
     document.getElementById('auto-scroll-btn')?.addEventListener('click', () => {
         if (autoScrollOn) stopAutoScroll();
