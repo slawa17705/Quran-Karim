@@ -245,6 +245,39 @@
             #surah-quick-select { max-width: 108px !important; }
         }
 
+    
+        /* Реалистичный визуальный переворот страницы */
+        #book-page-scroll { position: relative; perspective: 1800px; }
+        .page-turn-sheet {
+            position: absolute !important; inset: 0 !important;
+            z-index: 20 !important; width: 100% !important; height: 100% !important;
+            max-width: none !important; margin: 0 !important;
+            overflow: hidden !important; pointer-events: none !important;
+            transform-style: preserve-3d; backface-visibility: hidden;
+            box-shadow: 0 0 28px rgba(0,0,0,.5);
+            border-left: 1px solid rgba(251,191,36,.55);
+            border-right: 1px solid rgba(251,191,36,.55);
+        }
+        .page-turn-forward { transform-origin: left center; animation: pageTurnForward .52s cubic-bezier(.45,.05,.35,1) forwards; }
+        .page-turn-backward { transform-origin: right center; animation: pageTurnBackward .52s cubic-bezier(.45,.05,.35,1) forwards; }
+        .page-turn-forward::after, .page-turn-backward::after {
+            content: ""; position: absolute; inset: 0; pointer-events: none;
+            background: linear-gradient(90deg, rgba(0,0,0,.34), transparent 22%, transparent 78%, rgba(0,0,0,.25));
+        }
+        @keyframes pageTurnForward {
+            0% { transform: rotateY(0deg); filter: brightness(1); }
+            45% { filter: brightness(.78); }
+            100% { transform: rotateY(-155deg); filter: brightness(.92); }
+        }
+        @keyframes pageTurnBackward {
+            0% { transform: rotateY(0deg); filter: brightness(1); }
+            45% { filter: brightness(.78); }
+            100% { transform: rotateY(155deg); filter: brightness(.92); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .page-turn-forward, .page-turn-backward { animation-duration: .01ms; }
+        }
+
     </style>
 
 </head>
@@ -744,6 +777,61 @@
         if (!scrollBox) return;
         let touchStartX = 0;
         let touchStartY = 0;
+        let turning = false;
+
+        function animatePageTurn(direction) {
+            const sheet = scrollBox.cloneNode(true);
+            sheet.classList.remove('page-turn-sheet', 'page-turn-forward', 'page-turn-backward');
+            sheet.classList.add('page-turn-sheet', direction === 'forward' ? 'page-turn-forward' : 'page-turn-backward');
+            sheet.setAttribute('aria-hidden', 'true');
+            sheet.scrollTop = scrollBox.scrollTop;
+            sheet.querySelectorAll('button, select, input').forEach(el => el.tabIndex = -1);
+            scrollBox.appendChild(sheet);
+            sheet.addEventListener('animationend', () => sheet.remove(), { once: true });
+            setTimeout(() => sheet.remove(), 700);
+        }
+
+        async function turnPage(direction) {
+            if (turning) return;
+            turning = true;
+            stopAutoScroll();
+            const pageHeight = Math.max(240, scrollBox.clientHeight - 24);
+            const currentTop = scrollBox.scrollTop;
+            const maxTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+
+            if (direction === 'forward' && currentTop >= maxTop - 8) {
+                const before = loadedMaxSurah;
+                await appendNextSurahIfNeeded();
+                if (loadedMaxSurah === before && loadedMaxSurah < 114) {
+                    const next = loadedMaxSurah + 1;
+                    const nextAyahs = await fetchSurahWithFallback(next);
+                    if (nextAyahs) {
+                        loadedMaxSurah = next;
+                        const container = document.getElementById('book-ayahs-container');
+                        container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
+                        bindAyahClickHandlers(container);
+                    }
+                }
+            }
+
+            const updatedMax = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+            let targetTop = currentTop;
+            if (direction === 'forward') {
+                targetTop = Math.min(updatedMax, currentTop + pageHeight);
+            } else if (currentTop > 8) {
+                targetTop = Math.max(0, currentTop - pageHeight);
+            } else if (currentSurah > 1) {
+                await loadAndRenderSurah(currentSurah - 1, 1);
+                targetTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+            }
+
+            if (targetTop !== currentTop || direction === 'backward' && currentTop <= 8 && currentSurah > 1) {
+                animatePageTurn(direction);
+                scrollBox.scrollTop = targetTop;
+                syncSurahTitleWithReadingPosition();
+            }
+            turning = false;
+        }
 
         scrollBox.addEventListener('touchstart', (e) => {
             if (!e.touches || e.touches.length !== 1) return;
@@ -757,12 +845,8 @@
             const t = e.changedTouches.item(0);
             const dx = t.clientX - touchStartX;
             const dy = Math.abs(t.clientY - touchStartY);
-            if (Math.abs(dx) > 75 && dy < 55) {
-                if (dx < 0 && currentSurah < 114) {
-                    loadAndRenderSurah(currentSurah + 1, 1);
-                } else if (dx > 0 && currentSurah > 1) {
-                    loadAndRenderSurah(currentSurah - 1, 1);
-                }
+            if (Math.abs(dx) > 75 && dy < 65) {
+                turnPage(dx < 0 ? 'forward' : 'backward');
             }
         }, { passive: true });
     })();
