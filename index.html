@@ -1258,7 +1258,7 @@
             }
             } catch (error) {
                 console.warn('Авточтение остановлено из-за ошибки:', error);
-                stopAutoScroll();
+                if (runId === autoScrollRunId) stopAutoScroll();
                 return;
             }
             if (autoScrollOn) autoScrollTimer = requestAnimationFrame(tick);
