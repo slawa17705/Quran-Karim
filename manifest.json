@@ -2,18 +2,17 @@
   "name": "Священный Коран — перевод Османова",
   "short_name": "Коран",
   "description": "Священный Коран: арабский текст, перевод и комментарии М.-Н. О. Османова, изумрудная закладка, автоскролл и поиск по аятам.",
+  "lang": "ru",
+  "dir": "ltr",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#06140e",
+  "background_color": "#031c14",
   "theme_color": "#064e3b",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "icons": [
-    {
-      "src": "./icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" },
+    { "src": "./Othericon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
   ]
 }
