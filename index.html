@@ -2,10 +2,11 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- FIX: убран user-scalable=no / maximum-scale=1.0 (доступность, WCAG 1.4.4) -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="theme-color" content="#041f17">
+    <meta name="theme-color" content="#031c14">
     <title>Священный Коран — перевод Османова</title>
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
@@ -14,12 +15,12 @@
         (function () {
             const link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = 'https:' + '//' + 'fonts.' + 'googleapis.com' + '/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap';
+            link.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap';
             document.head.appendChild(link);
         })();
     </script>
-       <style>
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
             margin: 0; padding: 0; width: 100%; height: 100dvh;
             background: #031c14;
@@ -54,7 +55,9 @@
             align-items: center; justify-content: center;
             padding: 10px 8px; text-align: center;
             cursor: pointer; position: relative;
+            touch-action: none; -webkit-user-select: none; user-select: none;
         }
+        #mini-koran-book * { -webkit-user-select: none; user-select: none; }
         #mini-koran-book.pressing { transform: scale(1.07); box-shadow: 0 0 40px rgba(251, 191, 36, 0.9); }
         .book-spine {
             position: absolute; left: 0; top: 0; bottom: 0; width: 10px;
@@ -80,7 +83,6 @@
             max-width: 94%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
 
-        /* ==================== ИЗУМРУДНЫЕ СТРАНИЦЫ И ЗОЛОТОЙ ТЕКСТ ==================== */
         #book-fullscreen {
             position: fixed; inset: 0; z-index: 500;
             background: linear-gradient(180deg, #042f22 0%, #064e3b 50%, #03241a 100%) !important;
@@ -104,7 +106,7 @@
         .book-page-scroll {
             flex: 1; width: 100%; max-width: 960px; margin: 0 auto;
             overflow-y: auto; padding: 14px 14px 92px;
-            -webkit-overflow-scrolling: touch; user-select: none; -webkit-user-select: none;
+            -webkit-overflow-scrolling: touch;
             -webkit-touch-callout: none;
             background: rgba(4, 47, 34, 0.85) !important;
             border-left: 1.5px solid rgba(251, 191, 36, 0.35);
@@ -125,6 +127,7 @@
             border: 1.5px solid rgba(251, 191, 36, 0.42) !important;
             box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
             cursor: pointer;
+            -webkit-user-select: none; user-select: none;
         }
         .ayah-block.saved-ayah {
             border: 2.5px solid #fde047 !important;
@@ -171,6 +174,11 @@
             font-size: 12.5px; font-weight: 700; cursor: pointer;
         }
         .bar-btn.active { background: #fbbf24 !important; color: #022c22 !important; }
+        /* FIX: кнопка закрытия книги (раньше только долгое удержание) */
+        #book-close-btn {
+            background: #7f1d1d !important; border-color: #fca5a5 !important;
+            color: #fee2e2 !important; font-size: 16px; width: 36px; padding: 0;
+        }
         #hold-ring-overlay {
             position: fixed; inset: 0; z-index: 9999; pointer-events: none;
             display: none; align-items: center; justify-content: center;
@@ -199,55 +207,29 @@
             .bar-btn { height: 32px; font-size: 12px; }
             .book-page-scroll { padding: 10px 18px 58px; }
         }
-
-           /* ==================== КРУПНЫЙ МАСШТАБ ОБЛОЖКИ НА ПК И ПЛАНШЕТАХ ==================== */
-@media (min-width: 768px) and (min-height: 600px) {
-    #grid-home {
-        max-width: 1280px;
-        padding: 18px 24px;
-        gap: 10px;
-    }
-    .grid-cell {
-        margin: 0;
-        border-radius: 22px;
-    }
-    #mini-koran-book {
-        width: clamp(190px, 23vmin, 260px);
-        height: clamp(255px, 31vmin, 345px);
-        border-radius: 8px 20px 20px 8px;
-        border-width: 3px;
-        padding: 16px 14px;
-    }
-    .book-spine {
-        width: 15px;
-    }
-    .book-inner-frame {
-        border-width: 1.5px;
-        border-radius: 6px 14px 14px 6px;
-        padding: 12px 10px;
-        gap: 10px;
-    }
-    .book-ar-title {
-        font-size: clamp(28px, 4vmin, 38px);
-    }
-    .book-ru-title {
-        font-size: clamp(12px, 1.5vmin, 15px) !important;
-        letter-spacing: 1.5px !important;
-    }
-    #mini-bookmark-tag {
-        font-size: 11.5px;
-        padding: 4px 10px;
-        margin-top: 4px;
-    }
-}
+        @media (min-width: 768px) and (min-height: 600px) {
+            #grid-home { max-width: 1280px; padding: 18px 24px; gap: 10px; }
+            .grid-cell { margin: 0; border-radius: 22px; }
+            #mini-koran-book {
+                width: clamp(190px, 23vmin, 260px);
+                height: clamp(255px, 31vmin, 345px);
+                border-radius: 8px 20px 20px 8px;
+                border-width: 3px;
+                padding: 16px 14px;
+            }
+            .book-spine { width: 15px; }
+            .book-inner-frame { border-width: 1.5px; border-radius: 6px 14px 14px 6px; padding: 12px 10px; gap: 10px; }
+            .book-ar-title { font-size: clamp(28px, 4vmin, 38px); }
+            .book-ru-title { font-size: clamp(12px, 1.5vmin, 15px) !important; letter-spacing: 1.5px !important; }
+            #mini-bookmark-tag { font-size: 11.5px; padding: 4px 10px; margin-top: 4px; }
+        }
         @media (max-width: 420px) {
             .book-bottom-bar { padding: 7px 6px calc(7px + env(safe-area-inset-bottom)); gap: 4px; }
             .bar-btn { height: 34px; padding: 0 7px; font-size: 12px; }
             #surah-quick-select { max-width: 108px !important; }
         }
 
-    
-        /* Реалистичный визуальный переворот страницы */
+        /* Переворот страницы */
         #book-page-scroll { position: relative; perspective: 1800px; }
         .page-turn-sheet {
             position: absolute !important; inset: 0 !important;
@@ -296,8 +278,7 @@
             .page-turn-forward, .page-turn-backward { animation-duration: .01ms; }
         }
 
-    
-        /* Настоящий постраничный режим: одна страница на экран, без CSS-колонок */
+        /* Постраничный режим */
         #book-page-scroll.book-paged {
             overflow: hidden !important;
             direction: ltr;
@@ -374,9 +355,7 @@
             padding: 14px; margin: 0 0 12px; border-radius: 14px;
             border: 1px solid rgba(251,191,36,.4); background: rgba(5,59,44,.88);
         }
-        .translation-entry-title {
-            color: #fbbf24; font-size: 12px; font-weight: 800; margin-bottom: 8px;
-        }
+        .translation-entry-title { color: #fbbf24; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
         .translation-entry-text { color: #fde68a; font-size: 17px; line-height: 1.75; white-space: pre-wrap; }
         .translation-entry-note {
             margin-top: 10px; padding: 10px; border-radius: 9px;
@@ -396,20 +375,13 @@
         }
         #book-page-scroll.book-paged::-webkit-scrollbar { display: none; }
         #book-page-scroll.book-paged { scrollbar-width: none; }
-        #book-page-scroll .ayah-block,
-        #book-page-scroll .ayah-block * {
+        #book-page-scroll .ayah-block, #book-page-scroll .ayah-block * {
             -webkit-user-select: none !important; user-select: none !important;
             -webkit-touch-callout: none !important;
         }
-        #mini-koran-book { touch-action: none; -webkit-user-select: none; user-select: none; }
-        #mini-koran-book * { -webkit-user-select: none; user-select: none; }
         .hold-active, .hold-active * { -webkit-user-select: none !important; user-select: none !important; }
         .hold-active { -webkit-touch-callout: none !important; }
-        #book-page-scroll.book-paged::-webkit-scrollbar { display: none; }
-        #book-page-scroll.book-paged { scrollbar-width: none; }
-
     </style>
-
 </head>
 <body>
 
@@ -433,7 +405,6 @@
         </div>
     </div>
 
-
     <div class="grid-cell" data-cell="6"></div>
     <div class="grid-cell" data-cell="7"></div>
     <div class="grid-cell" data-cell="8"></div>
@@ -452,6 +423,8 @@
             <button type="button" id="book-font-inc" class="bar-btn">A+</button>
             <button type="button" id="book-theme-btn" class="bar-btn">🌙</button>
             <button type="button" id="book-layout-btn" class="bar-btn">📖 Страницы</button>
+            <!-- FIX: явная кнопка закрытия -->
+            <button type="button" id="book-close-btn" class="bar-btn" title="Закрыть книгу" aria-label="Закрыть книгу">×</button>
         </div>
     </div>
 
@@ -481,7 +454,6 @@
             </select>
         </div>
     </div>
-
 </div>
 
 <div id="translation-fullscreen" aria-hidden="true">
@@ -495,7 +467,8 @@
     <div id="translation-content"></div>
 </div>
 
-<div id="save-ayah-toast">
+<!-- FIX: role=status / aria-live для тоста -->
+<div id="save-ayah-toast" role="status" aria-live="polite">
     <span id="save-ayah-label" style="font-size:13px;font-weight:700;">Сура 1 • Аят 1</span>
     <button type="button" id="confirm-save-ayah-btn" style="background:#fbbf24;color:#022c22;border:none;border-radius:8px;padding:6px 10px;font-weight:800;font-size:12.5px;cursor:pointer;">🔖 Сохранить место</button>
 </div>
@@ -511,6 +484,8 @@
 
 <script>
 (function () {
+    'use strict';
+
     const BOOKMARK_KEY = 'koran_majeed_bookmark_v1';
     const DB_NAME = 'koran_majeed_db_v1';
     const STORE_NAME = 'surahs';
@@ -523,1207 +498,4 @@
     const SURAH_NAMES = new Array(
         "Аль-Фатиха", "Аль-Бакара", "Али Имран", "Ан-Ниса", "Аль-Маида", "Аль-Анам", "Аль-Араф", "Аль-Анфаль",
         "Ат-Тауба", "Йунус", "Худ", "Йусуф", "Ар-Раад", "Ибрахим", "Аль-Хиджр", "Ан-Нахль",
-        "Аль-Исра", "Аль-Кахф", "Марьям", "Та Ха", "Аль-Анбийа", "Аль-Хаджж", "Аль-Муминун", "Ан-Нур",
-        "Аль-Фуркан", "Аш-Шуара", "Ан-Намль", "Аль-Касас", "Аль-Анкабут", "Ар-Рум", "Лукман", "Ас-Саджда",
-        "Аль-Ахзаб", "Саба", "Фатыр", "Йа Син", "Ас-Саффат", "Сад", "Аз-Зумар", "Гафир",
-        "Фуссылят", "Аш-Шура", "Аз-Зухруф", "Ад-Духан", "Аль-Джасийа", "Аль-Ахкаф", "Мухаммад", "Аль-Фатх",
-        "Аль-Худжурат", "Каф", "Аз-Зарийат", "Ат-Тур", "Ан-Наджм", "Аль-Камар", "Ар-Рахман", "Аль-Вакиа",
-        "Аль-Хадид", "Аль-Муджадила", "Аль-Хашр", "Аль-Мумтахана", "Аль-Сафф", "Аль-Джумуа", "Аль-Мунафикун", "Ат-Тагабун",
-        "Ат-Талак", "Ат-Тахрим", "Аль-Мульк", "Аль-Калам", "Аль-Хакка", "Аль-Мааридж", "Нух", "Аль-Джинн",
-        "Аль-Муззаммиль", "Аль-Муддассир", "Аль-Кийама", "Аль-Инсан", "Аль-Мурсалят", "Ан-Наба", "Ан-Назиат", "Абаса",
-        "Ат-Таквир", "Аль-Инфитар", "Аль-Мутаффифин", "Аль-Иншикак", "Аль-Бурудж", "Ат-Тарик", "Аль-Аля", "Аль-Гашийа",
-        "Аль-Фаджр", "Аль-Балад", "Аш-Шамс", "Аль-Лейль", "Ад-Духа", "Аш-Шарх", "Ат-Тин", "Аль-Аляк",
-        "Аль-Кадр", "Аль-Баййина", "Аз-Зальзаля", "Аль-Адийат", "Аль-Кариа", "Ат-Такасур", "Аль-Аср", "Аль-Хумаза",
-        "Аль-Филь", "Курайш", "Аль-Маун", "Аль-Каусар", "Аль-Кафирун", "Ан-Наср", "Аль-Масад", "Аль-Ихляс",
-        "Аль-Фаляк", "Ан-Нас"
-    );
-
-    let currentSurah = 1;
-    let currentAyah = 1;
-    let selectedAyahToSave = null;
-    let arFontSize = 27;
-    let ruFontSize = 16;
-    let autoScrollOn = false;
-    let autoScrollTimer = null;
-    let autoPageTurn = null;
-    let autoScrollRunId = 0;
-    let bookLayoutMode = 'scroll';
-    let mushafPageMap = null;
-    let mushafJuzMap = null;
-    let currentMushafPage = 1;
-    let mushafDataPromise = null;
-    let mushafRenderRequest = 0;
-
-    async function loadMushafData() {
-        if (mushafPageMap && mushafJuzMap) return true;
-        if (!mushafDataPromise) {
-            mushafDataPromise = (async () => {
-                const [pagesResponse, juzResponse] = await Promise.all([
-                    fetch('./mushaf-pages.json'),
-                    fetch('./mushaf-juz.json')
-                ]);
-                if (!pagesResponse.ok || !juzResponse.ok) throw new Error('Не удалось загрузить разметку мусхафа');
-                const [pages, juz] = await Promise.all([pagesResponse.json(), juzResponse.json()]);
-                if (!Array.isArray(pages) || pages.length !== 604 || !Array.isArray(juz) || juz.length !== 30) {
-                    throw new Error('Некорректная разметка мусхафа');
-                }
-                mushafPageMap = pages;
-                mushafJuzMap = juz;
-                return true;
-            })().catch((error) => {
-                mushafDataPromise = null;
-                throw error;
-            });
-        }
-        return mushafDataPromise;
-    }
-
-    function getMushafPageForVerse(surahNum, ayahNum) {
-        if (!mushafPageMap) return 1;
-        let page = 1;
-        for (const entry of mushafPageMap) {
-            if (entry.sura < surahNum || (entry.sura === surahNum && entry.aya <= ayahNum)) page = entry.page;
-            else break;
-        }
-        return page;
-    }
-
-    function getJuzForVerse(surahNum, ayahNum) {
-        let juz = 1;
-        for (const entry of (mushafJuzMap || [])) {
-            if (entry.sura < surahNum || (entry.sura === surahNum && entry.aya <= ayahNum)) juz = entry.juz;
-            else break;
-        }
-        return juz;
-    }
-
-    async function renderMushafPage(pageNumber, targetSurah = null, targetAyah = null) {
-        const renderRequest = ++mushafRenderRequest;
-        if (bookLayoutMode !== 'paged') return false;
-        const scrollBox = document.getElementById('book-page-scroll');
-        const container = document.getElementById('book-ayahs-container');
-        const titleEl = document.getElementById('book-surah-title');
-        const subEl = document.getElementById('book-surah-sub');
-        if (!scrollBox || !container) return false;
-
-        try {
-            await loadMushafData();
-            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-        } catch (error) {
-            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-            container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить разметку мусхафа. Проверьте соединение и повторите попытку.</div>';
-            return false;
-        }
-
-        const page = Math.min(604, Math.max(1, Number(pageNumber) || 1));
-        container.innerHTML = '<div style="padding:28px;text-align:center;color:#fde68a;">⏳ Открываем страницу ' + page + '…</div>';
-        let pageData;
-        try {
-            pageData = await fetchMushafPageLayout(page);
-            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-        } catch (error) {
-            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-            container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;line-height:1.7;">Не удалось получить 15-строчную разметку страницы ' + page + '. Проверьте интернет. Уже открытые страницы доступны из кэша устройства.</div>';
-            return false;
-        }
-
-        currentMushafPage = page;
-        const verseMap = new Map();
-        for (const line of pageData.lines) {
-            for (const word of (line.words || [])) {
-                const match = String(word.location || '').match(/^(\d+):(\d+):\d+$/);
-                if (!match) continue;
-                const surah = Number(match[1]);
-                const ayah = Number(match[2]);
-                verseMap.set(surah + ':' + ayah, { surah, ayah });
-            }
-        }
-
-        const firstVerse = verseMap.values().next().value || {
-            surah: mushafPageMap[page - 1].sura,
-            ayah: mushafPageMap[page - 1].aya
-        };
-        currentSurah = targetSurah !== null ? Number(targetSurah) : firstVerse.surah;
-        currentAyah = targetAyah !== null ? Number(targetAyah) : firstVerse.ayah;
-        if (quickSelect) quickSelect.value = String(currentSurah);
-        if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
-        if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Страница ' + currentMushafPage + ' из 604';
-
-        const savedPlace = getSavedPlace();
-        const qpcFontFamily = 'QPCPage' + page;
-        if (!document.getElementById('qpc-shared-fonts')) {
-            const sharedFonts = document.createElement('style');
-            sharedFonts.id = 'qpc-shared-fonts';
-            sharedFonts.textContent =
-                '@font-face{font-family:"QPC2Basmala";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/QPC2/QPC2BSML.ttf") format("truetype");font-display:block}' +
-                '@font-face{font-family:"QPCSurahs";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/Surahs.ttf") format("truetype");font-display:block}';
-            document.head.appendChild(sharedFonts);
-        }
-        if (!document.getElementById('qpc-font-' + page)) {
-            const fontStyle = document.createElement('style');
-            fontStyle.id = 'qpc-font-' + page;
-            fontStyle.textContent = '@font-face{font-family:"' + qpcFontFamily + '";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/QPC2/p' + String(page).padStart(3, '0') + '.woff2") format("woff2");font-style:normal;font-weight:400;font-display:block}';
-            document.head.appendChild(fontStyle);
-        }
-        container.style.setProperty('--mushaf-page-font', '"' + qpcFontFamily + '"');
-        const linesHtml = pageData.lines.map((line) => {
-            if (line.type === 'surah-header') {
-                return '<div class="mushaf-line mushaf-line-heading"><div class="mushaf-line-inner" data-fallback="' + esc(line.text || '') + '">' + esc(line.surah || '') + '</div></div>';
-            }
-            if (line.type === 'basmala') {
-                return '<div class="mushaf-line mushaf-line-basmala"><div class="mushaf-line-inner" data-fallback="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">' + esc(line.qpcV2 || '') + '</div></div>';
-            }
-            const groups = [];
-            for (const word of (line.words || [])) {
-                const match = String(word.location || '').match(/^(\d+):(\d+):\d+$/);
-                if (!match) continue;
-                const surah = Number(match[1]);
-                const ayah = Number(match[2]);
-                const key = surah + ':' + ayah;
-                let group = groups[groups.length - 1];
-                if (!group || group.key !== key) {
-                    group = { key, surah, ayah, words: [], fallbackWords: [] };
-                    groups.push(group);
-                }
-                group.words.push(word.qpcV2 || word.word || '');
-                group.fallbackWords.push(word.word || '');
-            }
-            const textHtml = groups.length
-                ? groups.map((group) => {
-                    const isSaved = savedPlace && Number(savedPlace.surahNum) === group.surah && Number(savedPlace.ayahNum) === group.ayah;
-                    return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '" data-fallback="' + esc(group.fallbackWords.join(' ')) + '">' + esc(group.words.join(' ')) + '</span>';
-                }).join(' ')
-                : esc(line.text || '');
-            return '<div class="mushaf-line"><div class="mushaf-line-inner">' + textHtml + '</div></div>';
-        }).join('');
-
-        const surahNumbers = [...new Set([...verseMap.values()].map((verse) => verse.surah))];
-        const surahData = new Map();
-        await Promise.all(surahNumbers.map(async (surahNum) => {
-            try { surahData.set(surahNum, await fetchSurahWithFallback(surahNum)); }
-            catch (error) { surahData.set(surahNum, null); }
-        }));
-        if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-
-        const hiddenAyahData = [...verseMap.values()].map((verse) => {
-            const ayahs = surahData.get(verse.surah) || [];
-            const ayah = ayahs.find((item) => Number(item.num) === verse.ayah);
-            const noteHtml = ayah && ayah.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(ayah.note) + '</div>' : '';
-            return '<div class="ayah-block" id="page-ayah-' + verse.surah + '-' + verse.ayah + '" data-surah="' + verse.surah + '" data-ayah="' + verse.ayah + '">' +
-                '<div class="ayah-ru-text">' + esc(ayah ? ayah.ru : '') + '</div>' + noteHtml + '</div>';
-        }).join('');
-
-        container.classList.add('mushaf-page');
-        container.style.setProperty('--mushaf-line-count', String(pageData.lines.length));
-        container.innerHTML = linesHtml + '<div class="mushaf-verse-data" aria-hidden="true">' + hiddenAyahData + '</div>';
-        bindAyahClickHandlers(container);
-        const fontLoads = [document.fonts.load('24px "' + qpcFontFamily + '"')];
-        if (pageData.lines.some((line) => line.type === 'basmala')) fontLoads.push(document.fonts.load('24px "QPC2Basmala"'));
-        if (pageData.lines.some((line) => line.type === 'surah-header')) fontLoads.push(document.fonts.load('24px "QPCSurahs"'));
-        try { await Promise.all(fontLoads); } catch (fontError) { console.warn('Не удалось загрузить один из шрифтов QPC2:', page, fontError); }
-        if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-        if (!document.fonts.check('24px "' + qpcFontFamily + '"')) {
-            container.querySelectorAll('.mushaf-ayah').forEach((word) => { word.textContent = word.dataset.fallback || ''; });
-        }
-        if (!document.fonts.check('24px "QPC2Basmala"')) {
-            container.querySelectorAll('.mushaf-line-basmala .mushaf-line-inner').forEach((line) => { line.textContent = line.dataset.fallback || ''; });
-        }
-        if (!document.fonts.check('24px "QPCSurahs"')) {
-            container.querySelectorAll('.mushaf-line-heading .mushaf-line-inner').forEach((line) => { line.textContent = line.dataset.fallback || ''; });
-        }
-        container.querySelectorAll('.mushaf-line:not(.mushaf-line-heading):not(.mushaf-line-basmala)').forEach((line) => {
-            const inner = line.querySelector('.mushaf-line-inner');
-            if (!inner) return;
-            inner.style.transform = 'none';
-            const available = Math.max(0, line.clientWidth - 12);
-            const natural = inner.scrollWidth;
-            if (natural > available && available > 0) {
-                const baseFontSize = parseFloat(getComputedStyle(inner).fontSize) || 24;
-                inner.style.fontSize = Math.max(12, baseFontSize * available / natural) + 'px';
-                const adjustedWidth = inner.scrollWidth;
-                if (adjustedWidth > available) inner.style.transform = 'scaleX(' + Math.max(.82, available / adjustedWidth) + ')';
-            }
-        });
-
-        if (!container.dataset.mushafTapBound) {
-            container.addEventListener('click', (event) => {
-                const verse = event.target.closest('.mushaf-ayah');
-                if (!verse) return;
-                promptSaveAyah(Number(verse.dataset.surah), Number(verse.dataset.ayah));
-            });
-            container.dataset.mushafTapBound = '1';
-        }
-
-        scrollBox.scrollTop = 0;
-        scrollBox.scrollLeft = 0;
-        if (targetSurah !== null && targetAyah !== null) {
-            const target = container.querySelector('.mushaf-ayah[data-surah="' + Number(targetSurah) + '"][data-ayah="' + Number(targetAyah) + '"]');
-            if (target) target.classList.add('is-bookmarked');
-        }
-        requestAnimationFrame(() => {
-            container.querySelectorAll('.mushaf-line-inner').forEach((inner) => {
-                const line = inner.parentElement;
-                const available = Math.max(0, line.clientWidth - 8);
-                const natural = inner.scrollWidth;
-                if (natural > available && available > 0) {
-                    inner.style.transform = 'scaleX(' + Math.max(0.4, available / natural) + ')';
-                }
-            });
-        });
-        prefetchAdjacentMushafPages(page);
-        return true;
-    }
-
-    function getSavedPlace() {
-        try { return JSON.parse(localStorage.getItem(BOOKMARK_KEY) || 'null'); } catch (e) { return null; }
-    }
-
-    function saveCurrentPlace(surahNum, ayahNum) {
-        const nowStr = new Date().toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        const data = {
-            surahNum: Number(surahNum),
-            ayahNum: Number(ayahNum),
-            surahName: SURAH_NAMES.at(surahNum - 1) || ('Сура ' + surahNum),
-            savedAt: nowStr
-        };
-        localStorage.setItem(BOOKMARK_KEY, JSON.stringify(data));
-        updateMiniCoverLabel();
-        return data;
-    }
-
-    function updateMiniCoverLabel() {
-        const tagEl = document.getElementById('mini-bookmark-tag');
-        if (!tagEl) return;
-        const saved = getSavedPlace();
-        if (saved) {
-            tagEl.style.display = 'block';
-            tagEl.textContent = '🔖 ' + saved.surahNum + ':' + saved.ayahNum + ' (' + saved.savedAt + ')';
-        } else {
-            tagEl.style.display = 'none';
-        }
-    }
-
-    updateMiniCoverLabel();
-
-    const quickSelect = document.getElementById('surah-quick-select');
-    if (quickSelect) {
-        quickSelect.innerHTML = SURAH_NAMES.map((name, idx) =>
-            '<option value="' + (idx + 1) + '">' + (idx + 1) + '. ' + name + '</option>'
-        ).join('');
-        quickSelect.addEventListener('change', () => loadAndRenderSurah(Number(quickSelect.value), 1));
-    }
-    function openDB() {
-        return new Promise((resolve, reject) => {
-            if (!window.indexedDB) return reject(new Error('No IDB'));
-            const req = indexedDB.open(DB_NAME, 3);
-            req.onupgradeneeded = () => {
-                if (!req.result.objectStoreNames.contains(STORE_NAME)) req.result.createObjectStore(STORE_NAME);
-                if (!req.result.objectStoreNames.contains(TAFSIR_STORE)) req.result.createObjectStore(TAFSIR_STORE);
-                if (!req.result.objectStoreNames.contains(MUSHAF_PAGE_STORE)) req.result.createObjectStore(MUSHAF_PAGE_STORE);
-            };
-            req.onsuccess = () => resolve(req.result);
-            req.onerror = () => reject(req.error);
-        });
-    }
-
-    async function getCachedSurah(num) {
-        try {
-            const db = await openDB();
-            return await new Promise((resolve) => {
-                const tx = db.transaction(STORE_NAME, 'readonly');
-                const req = tx.objectStore(STORE_NAME).get(String(num));
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => resolve(null);
-            });
-        } catch (e) { return null; }
-    }
-
-    async function putCachedSurah(num, ayahs) {
-        try {
-            const db = await openDB();
-            const tx = db.transaction(STORE_NAME, 'readwrite');
-            tx.objectStore(STORE_NAME).put(ayahs, String(num));
-        } catch (e) {}
-    }
-
-    async function getCachedTafsir(surahNum) {
-        try {
-            const db = await openDB();
-            return await new Promise((resolve) => {
-                const tx = db.transaction(TAFSIR_STORE, 'readonly');
-                const req = tx.objectStore(TAFSIR_STORE).get(String(surahNum));
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => resolve(null);
-            });
-        } catch (e) { return null; }
-    }
-
-    async function putCachedTafsir(surahNum, entries) {
-        try {
-            const db = await openDB();
-            const tx = db.transaction(TAFSIR_STORE, 'readwrite');
-            tx.objectStore(TAFSIR_STORE).put(entries, String(surahNum));
-        } catch (e) {}
-    }
-
-    async function getCachedMushafPage(pageNum) {
-        try {
-            const db = await openDB();
-            return await new Promise((resolve) => {
-                const tx = db.transaction(MUSHAF_PAGE_STORE, 'readonly');
-                const req = tx.objectStore(MUSHAF_PAGE_STORE).get(String(pageNum));
-                req.onsuccess = () => resolve(req.result || null);
-                req.onerror = () => resolve(null);
-            });
-        } catch (e) { return null; }
-    }
-
-    async function putCachedMushafPage(pageNum, pageData) {
-        try {
-            const db = await openDB();
-            const tx = db.transaction(MUSHAF_PAGE_STORE, 'readwrite');
-            tx.objectStore(MUSHAF_PAGE_STORE).put(pageData, String(pageNum));
-        } catch (e) {}
-    }
-
-    const inFlightMushafPages = new Map();
-
-    async function fetchMushafPageLayout(pageNum) {
-        const page = Math.min(604, Math.max(1, Number(pageNum) || 1));
-        const cached = await getCachedMushafPage(page);
-        if (cached && cached.page === page && Array.isArray(cached.lines)) return cached;
-        if (inFlightMushafPages.has(page)) return inFlightMushafPages.get(page);
-
-        const request = (async () => {
-            const filename = 'page-' + String(page).padStart(3, '0') + '.json';
-            const urls = [MUSHAF_LAYOUT_BASE_URL + filename, MUSHAF_LAYOUT_RAW_URL + filename];
-            let lastError = null;
-            for (const url of urls) {
-                try {
-                    const controller = new AbortController();
-                    const timeoutId = setTimeout(() => controller.abort(), 12000);
-                    let response;
-                    try { response = await fetch(url, { signal: controller.signal }); }
-                    finally { clearTimeout(timeoutId); }
-                    if (!response.ok) throw new Error('HTTP ' + response.status);
-                    const data = await response.json();
-                    const expectedLines = page <= 2 ? 8 : 15;
-                    if (data.page !== page || !Array.isArray(data.lines) || data.lines.length !== expectedLines) {
-                        throw new Error('Некорректная структура страницы ' + page);
-                    }
-                    await putCachedMushafPage(page, data);
-                    return data;
-                } catch (error) {
-                    lastError = error;
-                }
-            }
-            throw lastError || new Error('Не удалось загрузить страницу мусхафа');
-        })();
-
-        inFlightMushafPages.set(page, request);
-        try { return await request; }
-        finally { inFlightMushafPages.delete(page); }
-    }
-
-    function prefetchAdjacentMushafPages(pageNum) {
-        [Number(pageNum) - 1, Number(pageNum) + 1].filter((page) => page >= 1 && page <= 604)
-            .forEach((page) => fetchMushafPageLayout(page).catch(() => {}));
-    }
-
-    const inFlightTafsirs = new Map();
-
-    async function fetchTafsirForSurah(surahNum) {
-        const cached = await getCachedTafsir(surahNum);
-        if (cached && Array.isArray(cached)) return cached;
-        if (inFlightTafsirs.has(surahNum)) return inFlightTafsirs.get(surahNum);
-        const request = (async () => {
-            const response = await fetch(TAFSIR_BASE_URL + surahNum + '.json');
-            if (!response.ok) throw new Error('Tafsir HTTP ' + response.status);
-            const entries = await response.json();
-            if (!Array.isArray(entries)) throw new Error('Invalid tafsir response');
-            await putCachedTafsir(surahNum, entries);
-            return entries;
-        })();
-        inFlightTafsirs.set(surahNum, request);
-        try { return await request; }
-        finally { inFlightTafsirs.delete(surahNum); }
-    }
-
-    const inFlightSurahs = new Map();
-
-    async function fetchSurahWithFallback(surahNum) {
-        const cached = await getCachedSurah(surahNum);
-        if (cached && cached.length && (surahNum !== 2 || cached.length === 286)) return cached;
-
-        if (inFlightSurahs.has(surahNum)) return inFlightSurahs.get(surahNum);
-
-        const promise = (async () => {
-            const sources = [
-                {
-                    ar: 'https:' + '//' + 'api.' + 'alquran.cloud' + '/v1/surah/' + surahNum + '/quran-uthmani',
-                    ru: 'https:' + '//' + 'api.' + 'alquran.cloud' + '/v1/surah/' + surahNum + '/ru.osmanov',
-                    cloud: true
-                },
-                {
-                    ar: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + surahNum,
-                    ru: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + surahNum,
-                    cloud: false
-                }
-            ];
-
-            async function getJson(url) {
-                const controller = new AbortController();
-                const timeout = setTimeout(() => controller.abort(), 20000);
-                try {
-                    const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
-                    if (!response.ok) throw new Error('HTTP ' + response.status);
-                    return await response.json();
-                } finally {
-                    clearTimeout(timeout);
-                }
-            }
-
-            function getAyahs(json, isCloud) {
-                if (isCloud) return json && json.data && Array.isArray(json.data.ayahs) ? json.data.ayahs : [];
-                if (json && Array.isArray(json.chapter)) return json.chapter;
-                if (json && Array.isArray(json.ayahs)) return json.ayahs;
-                if (json && json.data && Array.isArray(json.data.ayahs)) return json.data.ayahs;
-                return [];
-            }
-
-            for (const src of sources) {
-                for (const suffix of (src.cloud ? [''] : ['.min.json', '.json'])) {
-                    try {
-                        const [arJson, ruJson] = await Promise.all([
-                            getJson(src.ar + suffix),
-                            getJson(src.ru + suffix)
-                        ]);
-                        const arList = getAyahs(arJson, src.cloud);
-                        const ruList = getAyahs(ruJson, src.cloud);
-
-                        // Аль-Бакара должна содержать ровно 286 аятов; не показываем обрезанный ответ.
-                        if (!arList.length || arList.length !== ruList.length) continue;
-                        if (surahNum === 2 && arList.length !== 286) continue;
-
-                        const parsed = arList.map((item, idx) => {
-                            const rawRu = String(ruList[idx]?.text || '').trim();
-                            const notes = [];
-                            const cleanRu = rawRu.replace(/\[([^\]]+)\]/g, (_, n) => {
-                                notes.push(n.trim());
-                                return '';
-                            }).replace(/\s{2,}/g, ' ').trim();
-                            return {
-                                num: item.verse || item.numberInSurah || item.number || (idx + 1),
-                                ar: item.text || item.arabic || '',
-                                ru: cleanRu || rawRu,
-                                note: notes.join(' • ')
-                            };
-                        });
-                        if (parsed.some(a => !a.ar || !a.ru)) continue;
-                        await putCachedSurah(surahNum, parsed);
-                        return parsed;
-                    } catch (e) {
-                        // Переходим к следующему проверенному источнику/формату.
-                    }
-                }
-            }
-            return null;
-        })();
-
-        inFlightSurahs.set(surahNum, promise);
-        try {
-            return await promise;
-        } finally {
-            inFlightSurahs.delete(surahNum);
-        }
-    }
-
-
-    function esc(s) {
-        return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    }
-    let loadedMaxSurah = 1;
-    let isAppendingSurah = false;
-
-    function buildSurahHtmlBlock(surahNum, ayahs, includeDivider) {
-        const saved = getSavedPlace();
-        const isSavedSurah = saved && saved.surahNum === surahNum;
-        const sName = SURAH_NAMES.at(surahNum - 1) || ('Сура ' + surahNum);
-
-        let prefix = '';
-        if (includeDivider) {
-            prefix += '<div class="surah-divider" data-surah="' + surahNum + '" style="margin:28px 0 14px;padding:12px;border-top:2px solid #fbbf24;border-bottom:1px solid rgba(251,191,36,0.35);text-align:center;font-weight:800;font-size:17px;color:#fde047;">' + surahNum + '. ' + esc(sName) + '</div>';
-            if (surahNum !== 1 && surahNum !== 9) {
-                prefix += '<div class="bismillah-header">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>';
-            }
-        }
-
-        return prefix + ayahs.map((a) => {
-            const isSaved = isSavedSurah && saved.ayahNum === a.num;
-            const noteHtml = a.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(a.note) + '</div>' : '';
-            return '<div class="ayah-block ' + (isSaved ? 'saved-ayah' : '') + '" id="page-ayah-' + surahNum + '-' + a.num + '" data-surah="' + surahNum + '" data-ayah="' + a.num + '">' +
-                '<div class="ayah-meta-row"><span>Аят ' + surahNum + ':' + a.num + '</span><span>' + (isSaved ? '🔖 Сохранено (' + esc(saved.savedAt) + ')' : 'Нажмите, чтобы сохранить') + '</span></div>' +
-                '<div class="ayah-ar-text">' + esc(a.ar) + '</div>' +
-                '<div class="ayah-ru-text">' + esc(a.ru) + '</div>' +
-                noteHtml + '</div>';
-        }).join('');
-    }
-
-    function promptSaveAyah(sNum, aNum) {
-        selectedAyahToSave = { surahNum: Number(sNum), ayahNum: Number(aNum) };
-        const toast = document.getElementById('save-ayah-toast');
-        const lbl = document.getElementById('save-ayah-label');
-        if (lbl) lbl.textContent = sNum + '. ' + (SURAH_NAMES.at(sNum - 1) || '') + ' • Аят ' + aNum;
-        if (toast) toast.style.display = 'flex';
-    }
-
-    function bindAyahClickHandlers(rootEl) {
-        rootEl.querySelectorAll('.ayah-block').forEach((block) => {
-            if (block.dataset.bound) return;
-            block.dataset.bound = '1';
-            block.addEventListener('click', () => {
-                promptSaveAyah(Number(block.dataset.surah), Number(block.dataset.ayah));
-            });
-        });
-    }
-
-    function syncSurahTitleWithReadingPosition() {
-        const scrollBox = document.getElementById('book-page-scroll');
-        if (!scrollBox) return;
-        const ayahs = scrollBox.querySelectorAll('.ayah-block[data-surah]');
-        let activeSurah = currentSurah;
-        let activeAyah = 1;
-        const markerY = scrollBox.getBoundingClientRect().top + (bookLayoutMode === 'paged' ? 36 : 115);
-
-        for (const ayah of ayahs) {
-            if (ayah.getBoundingClientRect().top <= markerY) {
-                activeSurah = Number(ayah.dataset.surah) || activeSurah;
-                activeAyah = Number(ayah.dataset.ayah) || activeAyah;
-            } else {
-                break;
-            }
-        }
-
-        currentAyah = activeAyah;
-        if (activeSurah !== currentSurah) {
-            currentSurah = activeSurah;
-            const titleEl = document.getElementById('book-surah-title');
-            if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
-            if (quickSelect) quickSelect.value = String(currentSurah);
-        }
-        if (bookLayoutMode === 'paged') {
-            const subEl = document.getElementById('book-surah-sub');
-            if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(activeSurah, activeAyah) + ' • Страница ' + currentMushafPage + ' из 604';
-        }
-    }
-
-    (function bindReadingPositionTitle() {
-        const scrollBox = document.getElementById('book-page-scroll');
-        if (!scrollBox) return;
-        let scheduled = false;
-        scrollBox.addEventListener('scroll', () => {
-            if (scheduled) return;
-            scheduled = true;
-            requestAnimationFrame(() => {
-                scheduled = false;
-                syncSurahTitleWithReadingPosition();
-            });
-        }, { passive: true });
-    })();
-
-    async function appendNextSurahIfNeeded() {
-        if (bookLayoutMode === 'paged' || isAppendingSurah || loadedMaxSurah >= 114) return;
-        const scrollBox = document.getElementById('book-page-scroll');
-        const container = document.getElementById('book-ayahs-container');
-        if (!scrollBox || !container) return;
-        const remaining = scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight;
-        if (remaining > 650) return;
-        isAppendingSurah = true;
-        try {
-            const nextNum = loadedMaxSurah + 1;
-            const ayahs = await fetchSurahWithFallback(nextNum);
-            if (ayahs) {
-                loadedMaxSurah = nextNum;
-                container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(nextNum, ayahs, true));
-                bindAyahClickHandlers(container);
-            }
-        } catch (error) {
-            console.warn('Не удалось подгрузить следующую суру:', error);
-        } finally {
-            isAppendingSurah = false;
-        }
-    }
-
-    async function loadAndRenderSurah(surahNum, targetAyah = 1, keepAutoScroll = false) {
-        if (bookLayoutMode === 'paged') {
-            if (!keepAutoScroll) stopAutoScroll();
-            const targetPage = await (async () => {
-                try { await loadMushafData(); } catch (e) { return 1; }
-                return getMushafPageForVerse(Number(surahNum), Number(targetAyah));
-            })();
-            return renderMushafPage(targetPage, Number(surahNum), Number(targetAyah));
-        }
-        if (!keepAutoScroll) stopAutoScroll();
-        currentSurah = Math.min(114, Math.max(1, Number(surahNum)));
-        currentAyah = Math.max(1, Number(targetAyah) || 1);
-        loadedMaxSurah = currentSurah;
-        if (quickSelect) quickSelect.value = String(currentSurah);
-
-        const titleEl = document.getElementById('book-surah-title');
-        const bismEl = document.getElementById('book-bismillah');
-        const container = document.getElementById('book-ayahs-container');
-        if (container) {
-            container.classList.remove('mushaf-page');
-            container.style.removeProperty('--mushaf-line-count');
-        }
-        const scrollBox = document.getElementById('book-page-scroll');
-
-        if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
-        const showBismillah = currentSurah !== 1 && currentSurah !== 9;
-        if (bismEl) bismEl.style.display = (showBismillah && bookLayoutMode !== 'paged') ? 'block' : 'none';
-        if (container) container.innerHTML = '<div style="text-align:center;padding:40px;opacity:0.7;">⏳ Открываем страницу Священного Корана...</div>';
-        if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
-
-        const ayahs = await fetchSurahWithFallback(currentSurah);
-        if (!ayahs) {
-            if (container) container.innerHTML = '<div style="text-align:center;padding:40px;color:#ef4444;">⚠️ Не удалось загрузить текст суры. Проверьте интернет и повторите попытку.</div>';
-            return false;
-        }
-
-        const pageBismillah = bookLayoutMode === 'paged' && showBismillah
-            ? '<div class="bismillah-header">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>' : '';
-        container.innerHTML = pageBismillah + buildSurahHtmlBlock(currentSurah, ayahs, false);
-        bindAyahClickHandlers(container);
-
-        if (targetAyah > 1) {
-            setTimeout(() => {
-                const el = document.getElementById('page-ayah-' + currentSurah + '-' + targetAyah);
-                if (el && bookLayoutMode === 'paged') {
-                    const pageWidth = scrollBox.clientWidth || window.innerWidth;
-                    scrollBox.scrollLeft = Math.floor(el.offsetLeft / pageWidth) * pageWidth;
-                } else if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 90);
-        }
-        await appendNextSurahIfNeeded();
-        return true;
-    }
-
-    document.getElementById('confirm-save-ayah-btn')?.addEventListener('click', () => {
-        if (!selectedAyahToSave) return;
-        const saved = saveCurrentPlace(selectedAyahToSave.surahNum, selectedAyahToSave.ayahNum);
-        const toast = document.getElementById('save-ayah-toast');
-        if (toast) toast.style.display = 'none';
-        loadAndRenderSurah(saved.surahNum, saved.ayahNum);
-    });
-
-    let isLoadingNextAuto = false;
-
-    function stopAutoScroll() {
-        autoScrollOn = false;
-        autoScrollRunId++;
-        isLoadingNextAuto = false;
-        if (autoScrollTimer) {
-            cancelAnimationFrame(autoScrollTimer);
-            autoScrollTimer = null;
-        }
-        const btn = document.getElementById('auto-scroll-btn');
-        if (btn) {
-            btn.classList.remove('active');
-            btn.textContent = '⏬ Авто';
-        }
-    }
-
-    function startAutoScroll() {
-        if (autoScrollOn) return;
-        autoScrollOn = true;
-        const runId = ++autoScrollRunId;
-        isLoadingNextAuto = false;
-        let lastFrameTime = 0;
-        let pageElapsed = 0;
-        const btn = document.getElementById('auto-scroll-btn');
-        const scrollBox = document.getElementById('book-page-scroll');
-        if (btn) {
-            btn.classList.add('active');
-            btn.textContent = '⏸ Пауза';
-        }
-
-        async function tick(now) {
-            if (!autoScrollOn || runId !== autoScrollRunId || !scrollBox || !scrollBox.isConnected) {
-                stopAutoScroll();
-                return;
-            }
-            if (!lastFrameTime) lastFrameTime = now;
-            const elapsed = Math.min(50, now - lastFrameTime);
-            lastFrameTime = now;
-
-            try {
-            if (!isLoadingNextAuto) {
-                const speed = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
-                if (bookLayoutMode === 'paged') {
-                    pageElapsed += elapsed;
-                    const pageInterval = 6000 * (0.75 / Math.max(0.2, speed));
-                    if (pageElapsed >= pageInterval) {
-                        if (currentMushafPage >= 604 || typeof autoPageTurn !== 'function') {
-                            stopAutoScroll();
-                            return;
-                        }
-                        isLoadingNextAuto = true;
-                        const turned = await autoPageTurn('forward', true);
-                        if (!autoScrollOn || runId !== autoScrollRunId) return;
-                        isLoadingNextAuto = false;
-                        pageElapsed = 0;
-                        if (!turned) {
-                            stopAutoScroll();
-                            return;
-                        }
-                    }
-                } else {
-                    scrollBox.scrollTop += speed * (elapsed / 16.67);
-                    await appendNextSurahIfNeeded();
-                    const maxScroll = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-                    if (scrollBox.scrollTop >= maxScroll - 3) {
-                        if (loadedMaxSurah >= 114) {
-                            stopAutoScroll();
-                            return;
-                        }
-                        isLoadingNextAuto = true;
-                        try {
-                            const loaded = await loadAndRenderSurah(loadedMaxSurah + 1, 1, true);
-                            if (!autoScrollOn || runId !== autoScrollRunId) return;
-                            if (!loaded) {
-                                stopAutoScroll();
-                                return;
-                            }
-                            scrollBox.scrollTop = 0;
-                            lastFrameTime = 0;
-                        } finally {
-                            isLoadingNextAuto = false;
-                        }
-                    }
-                }
-            }
-            } catch (error) {
-                console.warn('Авточтение остановлено из-за ошибки:', error);
-                if (runId === autoScrollRunId) stopAutoScroll();
-                return;
-            }
-            if (autoScrollOn) autoScrollTimer = requestAnimationFrame(tick);
-        }
-        autoScrollTimer = requestAnimationFrame(tick);
-    }
-
-    document.getElementById('auto-scroll-btn')?.addEventListener('click', (e) => {
-        e.stopPropagation();
-        if (autoScrollOn) stopAutoScroll();
-        else startAutoScroll();
-    });
-
-    (function initMobileBookSwipes() {
-        const scrollBox = document.getElementById('book-page-scroll');
-        if (!scrollBox) return;
-        let touchStartX = 0;
-        let touchStartY = 0;
-        let turning = false;
-
-        function animatePageTurn(direction) {
-            const source = bookLayoutMode === 'paged'
-                ? scrollBox.querySelector('#book-ayahs-container.mushaf-page')
-                : scrollBox;
-            if (!source) return Promise.resolve();
-            const sheet = source.cloneNode(true);
-            sheet.classList.add('page-turn-sheet', direction === 'forward' ? 'page-turn-forward' : 'page-turn-backward');
-            if (source === scrollBox) {
-                sheet.scrollTop = scrollBox.scrollTop;
-                sheet.scrollLeft = scrollBox.scrollLeft;
-            }
-            sheet.setAttribute('aria-hidden', 'true');
-            sheet.querySelectorAll('button, select, input').forEach(el => el.tabIndex = -1);
-            scrollBox.appendChild(sheet);
-            return new Promise((resolve) => {
-                let finished = false;
-                const finish = () => {
-                    if (finished) return;
-                    finished = true;
-                    sheet.remove();
-                    resolve();
-                };
-                sheet.addEventListener('animationend', finish, { once: true });
-                setTimeout(finish, 750);
-            });
-        }
-
-        async function turnPagedPage(direction, fromAuto = false) {
-            if (turning) return false;
-            turning = true;
-            try {
-                if (!fromAuto && autoScrollOn) stopAutoScroll();
-                const nextPage = currentMushafPage + (direction === 'forward' ? 1 : -1);
-                if (nextPage < 1 || nextPage > 604) return false;
-                const animation = animatePageTurn(direction);
-                const rendered = await renderMushafPage(nextPage);
-                await animation;
-                return rendered;
-            } finally {
-                turning = false;
-            }
-        }
-        autoPageTurn = turnPagedPage;
-
-        async function turnScrollPage(direction) {
-            if (turning) return;
-            turning = true;
-            try {
-                if (autoScrollOn) stopAutoScroll();
-                const pageHeight = Math.max(240, scrollBox.clientHeight - 24);
-                const currentTop = scrollBox.scrollTop;
-                const maxTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-
-                if (direction === 'forward' && currentTop >= maxTop - 8) {
-                    const before = loadedMaxSurah;
-                    await appendNextSurahIfNeeded();
-                    if (loadedMaxSurah === before && loadedMaxSurah < 114) {
-                        const next = loadedMaxSurah + 1;
-                        const nextAyahs = await fetchSurahWithFallback(next);
-                        if (nextAyahs) {
-                            loadedMaxSurah = next;
-                            const container = document.getElementById('book-ayahs-container');
-                            container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
-                            bindAyahClickHandlers(container);
-                        }
-                    }
-                }
-
-                const updatedMax = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-                let targetTop = currentTop;
-                if (direction === 'forward') targetTop = Math.min(updatedMax, currentTop + pageHeight);
-                else if (currentTop > 8) targetTop = Math.max(0, currentTop - pageHeight);
-                else if (currentSurah > 1) {
-                    await loadAndRenderSurah(currentSurah - 1, 1);
-                    targetTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-                }
-
-                if (targetTop !== currentTop || (direction === 'backward' && currentTop <= 8 && currentSurah > 1)) {
-                    const animation = animatePageTurn(direction);
-                    scrollBox.scrollTop = targetTop;
-                    syncSurahTitleWithReadingPosition();
-                    await animation;
-                }
-            } catch (error) {
-                console.warn('Не удалось перелистнуть ленту:', error);
-            } finally {
-                turning = false;
-            }
-        }
-
-        async function turnPage(direction) {
-            if (autoScrollOn) stopAutoScroll();
-            if (bookLayoutMode === 'paged') await turnPagedPage(direction);
-            else await turnScrollPage(direction);
-        }
-
-        scrollBox.addEventListener('touchstart', (e) => {
-            if (!e.touches || e.touches.length !== 1) return;
-            const t = e.touches.item(0);
-            touchStartX = t.clientX;
-            touchStartY = t.clientY;
-        }, { passive: true });
-
-        scrollBox.addEventListener('touchend', (e) => {
-            if (!e.changedTouches || e.changedTouches.length !== 1) return;
-            const t = e.changedTouches.item(0);
-            const dx = t.clientX - touchStartX;
-            const dy = Math.abs(t.clientY - touchStartY);
-            if (Math.abs(dx) > 75 && dy < 65) turnPage(dx < 0 ? 'forward' : 'backward');
-        }, { passive: true });
-    })();
-
-
-    const miniBook = document.getElementById('mini-koran-book');
-    const fullscreenBook = document.getElementById('book-fullscreen');
-    const holdOverlay = document.getElementById('hold-ring-overlay');
-    const holdText = document.getElementById('hold-ring-text');
-    const holdFill = document.getElementById('hold-progress-fill');
-
-    let bookOpening = false;
-    function openFullscreenBook() {
-        if (!fullscreenBook || bookOpening || fullscreenBook.style.display === 'flex') return;
-        bookOpening = true;
-        const rect = miniBook?.getBoundingClientRect();
-        let cover = null;
-        if (rect && miniBook) {
-            cover = miniBook.cloneNode(true);
-            cover.removeAttribute('id');
-            cover.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
-            cover.classList.remove('pressing', 'hold-active');
-            Object.assign(cover.style, {
-                position: 'fixed', left: rect.left + 'px', top: rect.top + 'px',
-                width: rect.width + 'px', height: rect.height + 'px',
-                margin: '0', zIndex: '10001', pointerEvents: 'none',
-                transformOrigin: 'left center', willChange: 'transform'
-            });
-            document.body.appendChild(cover);
-        }
-        fullscreenBook.style.transition = 'opacity 220ms ease';
-        fullscreenBook.style.opacity = '0';
-        fullscreenBook.style.display = 'flex';
-        const saved = getSavedPlace();
-        const renderPromise = saved
-            ? loadAndRenderSurah(saved.surahNum, saved.ayahNum)
-            : loadAndRenderSurah(1, 1);
-        requestAnimationFrame(() => {
-            fullscreenBook.style.opacity = '1';
-            if (!cover) {
-                bookOpening = false;
-                return;
-            }
-            const scaleX = window.innerWidth / rect.width;
-            const scaleY = window.innerHeight / rect.height;
-            const animation = cover.animate([
-                { transform: 'perspective(1200px) rotateY(0deg) scale(1, 1)', opacity: 1 },
-                { transform: 'perspective(1200px) translate(-' + rect.left + 'px, -' + rect.top + 'px) scale(' + scaleX + ', ' + scaleY + ') rotateY(-155deg)', opacity: .96 }
-            ], { duration: 820, easing: 'cubic-bezier(.22,.72,.18,1)', fill: 'forwards' });
-            animation.onfinish = () => {
-                cover.remove();
-                fullscreenBook.style.opacity = '1';
-                setTimeout(() => { fullscreenBook.style.transition = ''; bookOpening = false; }, 240);
-            };
-            animation.oncancel = () => {
-                cover.remove();
-                bookOpening = false;
-            };
-        });
-        renderPromise.catch((error) => console.error('Ошибка открытия Корана:', error));
-    }
-
-    function closeFullscreenBook() {
-        stopAutoScroll();
-        const toast = document.getElementById('save-ayah-toast');
-        if (toast) toast.style.display = 'none';
-        if (fullscreenBook) fullscreenBook.style.display = 'none';
-        updateMiniCoverLabel();
-    }
-
-    function bindHoldAction(targetEl, labelText, onComplete) {
-        if (!targetEl) return;
-        let rafId = null;
-        let holdStartTime = 0;
-        let activePointerId = null;
-        let completed = false;
-        let pointerStartX = 0;
-        let pointerStartY = 0;
-
-        function clearHold() {
-            if (rafId !== null) cancelAnimationFrame(rafId);
-            rafId = null;
-            targetEl.classList.remove('pressing', 'hold-active');
-            if (holdOverlay) holdOverlay.style.display = 'none';
-            if (holdFill) holdFill.style.width = '0%';
-            activePointerId = null;
-        }
-
-        function onPointerDown(e) {
-            if (activePointerId !== null) return;
-            if (e.target && e.target.closest('button, select, input')) return;
-            if (e.button !== undefined && e.button !== 0) return;
-            activePointerId = e.pointerId;
-            completed = false;
-            pointerStartX = e.clientX;
-            pointerStartY = e.clientY;
-            targetEl.classList.add('pressing');
-            if (targetEl.id === 'mini-koran-book') {
-                try { targetEl.setPointerCapture(e.pointerId); } catch (err) {}
-            }
-
-            holdStartTime = performance.now();
-            if (holdText) holdText.textContent = labelText;
-            if (holdOverlay) holdOverlay.style.display = 'flex';
-            function progress(now) {
-                if (activePointerId === null || completed) return;
-                targetEl.classList.add('hold-active');
-                const pct = Math.min(100, ((now - holdStartTime) / 3000) * 100);
-                if (holdFill) holdFill.style.width = pct + '%';
-                if (pct >= 100) {
-                    completed = true;
-                    clearHold();
-                    onComplete();
-                    return;
-                }
-                rafId = requestAnimationFrame(progress);
-            }
-            rafId = requestAnimationFrame(progress);
-        }
-
-        function onPointerMove(e) {
-            if (activePointerId === null || e.pointerId !== activePointerId) return;
-            if (Math.hypot(e.clientX - pointerStartX, e.clientY - pointerStartY) > 22) clearHold();
-        }
-
-        function onPointerEnd(e) {
-            if (activePointerId === null || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
-            clearHold();
-        }
-
-        targetEl.addEventListener('pointerdown', onPointerDown);
-        targetEl.addEventListener('pointermove', onPointerMove);
-        targetEl.addEventListener('pointerup', onPointerEnd);
-        targetEl.addEventListener('pointercancel', onPointerEnd);
-        targetEl.addEventListener('contextmenu', e => {
-            if (activePointerId !== null) e.preventDefault();
-        });
-    }
-
-    bindHoldAction(miniBook, 'Удерживайте 3 секунды, чтобы открыть книгу...', openFullscreenBook);
-    bindHoldAction(fullscreenBook, 'Удерживайте 3 секунды, чтобы закрыть книгу...', closeFullscreenBook);
-
-    document.getElementById('prev-surah-btn')?.addEventListener('click', () => {
-        if (currentSurah > 1) loadAndRenderSurah(currentSurah - 1, 1);
-    });
-    document.getElementById('next-surah-btn')?.addEventListener('click', () => {
-        if (currentSurah < 114) loadAndRenderSurah(currentSurah + 1, 1);
-    });
-        document.getElementById('bar-prev-surah-btn')?.addEventListener('click', () => {
-        if (currentSurah > 1) loadAndRenderSurah(currentSurah - 1, 1);
-    });
-    document.getElementById('bar-next-surah-btn')?.addEventListener('click', () => {
-        if (currentSurah < 114) loadAndRenderSurah(currentSurah + 1, 1);
-    });
-
-    document.getElementById('book-font-inc')?.addEventListener('click', () => {
-        arFontSize = Math.min(42, arFontSize + 2);
-        ruFontSize = Math.min(23, ruFontSize + 1);
-        document.documentElement.style.setProperty('--ar-fs', arFontSize + 'px');
-        document.documentElement.style.setProperty('--ru-fs', ruFontSize + 'px');
-    });
-    document.getElementById('book-font-dec')?.addEventListener('click', () => {
-        arFontSize = Math.max(20, arFontSize - 2);
-        ruFontSize = Math.max(13, ruFontSize - 1);
-        document.documentElement.style.setProperty('--ar-fs', arFontSize + 'px');
-        document.documentElement.style.setProperty('--ru-fs', ruFontSize + 'px');
-    });
-    async function openTranslationPanel() {
-        const panel = document.getElementById('translation-fullscreen');
-        const content = document.getElementById('translation-content');
-        if (!panel || !content) return;
-        content.replaceChildren();
-        panel.style.display = 'flex';
-        panel.setAttribute('aria-hidden', 'false');
-
-        const blocks = [...document.querySelectorAll('#book-ayahs-container .ayah-block')];
-        const loading = document.createElement('p');
-        loading.textContent = 'Загружаем тафсир ас-Саади…';
-        content.appendChild(loading);
-
-        const surahNumbers = [...new Set(blocks.map((block) => Number(block.dataset.surah)))];
-        const tafsirBySurah = new Map();
-        await Promise.all(surahNumbers.map(async (surahNum) => {
-            try {
-                const entries = await fetchTafsirForSurah(surahNum);
-                tafsirBySurah.set(surahNum, new Map(entries.map((entry) => [Number(entry.ayah), entry.text || ''])));
-            } catch (error) {
-                tafsirBySurah.set(surahNum, null);
-            }
-        }));
-
-        content.replaceChildren();
-        if (!blocks.length) {
-            const empty = document.createElement('p');
-            empty.textContent = 'Сначала загрузите страницу или суру.';
-            content.appendChild(empty);
-        }
-
-        blocks.forEach((block) => {
-            const surahNum = Number(block.dataset.surah);
-            const ayahNum = Number(block.dataset.ayah);
-            const entry = document.createElement('article');
-            entry.className = 'translation-entry';
-
-            const heading = document.createElement('div');
-            heading.className = 'translation-entry-title';
-            heading.textContent = 'Сура ' + surahNum + ' • Аят ' + ayahNum;
-
-            const translationLabel = document.createElement('div');
-            translationLabel.className = 'translation-entry-title';
-            translationLabel.textContent = 'Перевод Османова';
-            const translation = document.createElement('div');
-            translation.className = 'translation-entry-text';
-            translation.textContent = block.querySelector('.ayah-ru-text')?.textContent || '';
-            entry.append(heading, translationLabel, translation);
-
-            const note = block.querySelector('.ayah-note-text');
-            if (note) {
-                const noteEl = document.createElement('div');
-                noteEl.className = 'translation-entry-note';
-                noteEl.textContent = note.textContent;
-                entry.appendChild(noteEl);
-            }
-
-            const tafsirLabel = document.createElement('div');
-            tafsirLabel.className = 'translation-entry-title';
-            tafsirLabel.style.marginTop = '14px';
-            tafsirLabel.textContent = 'Тафсир ас-Саади';
-            const tafsirText = document.createElement('div');
-            tafsirText.className = 'translation-entry-text';
-            const surahTafsir = tafsirBySurah.get(surahNum);
-            tafsirText.textContent = surahTafsir === null
-                ? 'Тафсир не удалось загрузить. Проверьте соединение и откройте это окно снова.'
-                : (surahTafsir?.get(ayahNum) || 'Для этого аята отдельная запись в источнике отсутствует.');
-            entry.append(tafsirLabel, tafsirText);
-            content.appendChild(entry);
-        });
-
-        const attribution = document.createElement('p');
-        attribution.style.cssText = 'font-size:11px;opacity:.75;line-height:1.5;padding:10px 4px;';
-        attribution.textContent = 'Тафсир ас-Саади: Абд ар-Рахман ибн Насир ас-Саади. Русский текст из spa5k/tafsir_api, издание ru-tafseer-al-saddi; данные загружаются по запросу и сохраняются на устройстве для чтения офлайн.';
-        content.appendChild(attribution);
-    }
-
-    function closeTranslationPanel() {
-        const panel = document.getElementById('translation-fullscreen');
-        if (panel) {
-            panel.style.display = 'none';
-            panel.setAttribute('aria-hidden', 'true');
-        }
-    }
-
-    document.getElementById('book-translation-btn')?.addEventListener('click', openTranslationPanel);
-    document.getElementById('translation-close-btn')?.addEventListener('click', closeTranslationPanel);
-
-    document.getElementById('book-theme-btn')?.addEventListener('click', () => {
-        fullscreenBook?.classList.toggle('night-page');
-    });
-    function setBookLayoutMode(mode) {
-        const resumeAuto = autoScrollOn;
-        if (resumeAuto) stopAutoScroll();
-        bookLayoutMode = mode;
-        if (mode !== 'paged') mushafRenderRequest++;
-        fullscreenBook?.classList.toggle('is-paged', mode === 'paged');
-        const scrollBox = document.getElementById('book-page-scroll');
-        const bismEl = document.getElementById('book-bismillah');
-        const btn = document.getElementById('book-layout-btn');
-        if (scrollBox) {
-            scrollBox.classList.toggle('book-paged', mode === 'paged');
-            scrollBox.scrollTop = 0;
-            scrollBox.scrollLeft = 0;
-        }
-        if (bismEl) bismEl.style.display = (mode === 'scroll' && currentSurah !== 1 && currentSurah !== 9) ? 'block' : 'none';
-        if (btn) btn.textContent = mode === 'paged' ? '📜 Лента' : '📖 Страницы';
-        loadAndRenderSurah(currentSurah, currentAyah, true).then((loaded) => {
-            if (resumeAuto && loaded && fullscreenBook?.style.display === 'flex') startAutoScroll();
-        }).catch((error) => {
-            console.warn('Не удалось сменить режим чтения:', error);
-        });
-    }
-    document.getElementById('book-layout-btn')?.addEventListener('click', () => {
-        setBookLayoutMode(bookLayoutMode === 'paged' ? 'scroll' : 'paged');
-    });
-
-
-    if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
-        });
-    }
-})();
-</script>
-</body>
-</html>
+        "Аль-Исра", "Аль-К
