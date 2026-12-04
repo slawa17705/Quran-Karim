@@ -33,7 +33,7 @@ if (!source.includes("if (autoScrollOn) autoScrollTimer = requestAnimationFrame(
 }
 if (!source.includes('autoScrollRunId') || !source.includes('runId !== autoScrollRunId')) throw new Error('Auto-read must invalidate stale animation frames after pause or mode changes');
 if (!source.includes('if (runId === autoScrollRunId) stopAutoScroll()')) throw new Error('A stale auto-read failure must not stop a newer session');
-if (/#book-fullscreen\\.is-paged[^}]*#auto-scroll-btn[^}]*display\\s*:\\s*none/.test(source)) throw new Error('Auto-read controls must remain visible in Mushaf mode');
+if (source.includes('#book-fullscreen.is-paged #auto-scroll-btn')) throw new Error('Auto-read controls must remain visible in Mushaf mode');
 if (!source.includes("miniBook?.addEventListener('click'")) throw new Error('Book cover must open on a normal click');
 if (!source.includes("finally {\n                turning = false;\n            }")) throw new Error('Feed page-turn lock must always be released');
 
