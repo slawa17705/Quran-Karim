@@ -14,7 +14,9 @@ if (!serviceWorker.includes('mushaf-pages.json') || !serviceWorker.includes('mus
 }
 if (!serviceWorker.includes("koran-osmanov-v27") ||
     !serviceWorker.includes("QPC_FONT_CACHE") ||
-    !serviceWorker.includes("fonts/QPC2/p")) {
+    !serviceWorker.includes("/fonts/QPC2/") ||
+    !serviceWorker.includes("QPC2BSML.ttf") ||
+    !serviceWorker.includes("/fonts/Surahs.ttf")) {
   throw new Error('Service worker must version the app cache and retain visited QPC2 fonts for offline use');
 }
 
@@ -44,7 +46,11 @@ if (!source.includes("bindHoldAction(miniBook") || !source.includes("bindHoldAct
   throw new Error('Book opening and closing must require one continuous three-second hold');
 }
 if (!source.includes("word.qpcV2 || word.word") ||
+    !source.includes("line.qpcV2 || ''") ||
+    !source.includes("line.surah || ''") ||
     !source.includes("fonts/QPC2/p") ||
+    !source.includes("QPC2Basmala") ||
+    !source.includes("QPCSurahs") ||
     !source.includes("document.fonts.load") ||
     !source.includes("inner.style.transform = 'scaleX('")) {
   throw new Error('Mushaf pages must use page-specific QPC2 glyph fonts and fit each line to the page width');
