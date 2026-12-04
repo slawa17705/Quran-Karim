@@ -585,15 +585,15 @@
         let surahData = await getCachedSurah(surahNum);
         if (!surahData) {
             try {
-                const apiBase = 'https:' + '//' + 'api.alquran.cloud' + '/v1/surah/';
+                const cdnHost = 'https:' + '//' + 'cdn.jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/';
                 const [arRes, ruRes] = await Promise.all([
-                    fetch(apiBase + surahNum + '/quran-uthmani'),
-                    fetch(apiBase + surahNum + '/ru.osmanov')
+                    fetch(cdnHost + 'ara-quranuthmani/' + surahNum + '.json'),
+                    fetch(cdnHost + 'rus-magomednuriosma/' + surahNum + '.json')
                 ]);
                 const arJson = await arRes.json();
                 const ruJson = await ruRes.json();
-                const arAyahs = arJson?.data?.ayahs || [];
-                const ruAyahs = ruJson?.data?.ayahs || [];
+                const arAyahs = arJson?.chapter || [];
+                const ruAyahs = ruJson?.chapter || [];
                 if (arAyahs.length && ruAyahs.length) {
                     const meta = metaHint || { num: surahNum, nameRu: 'Сура ' + surahNum, nameAr: '', ayahsCount: arAyahs.length, type: '' };
                     const ayahs = arAyahs.map((a, idx) => {
@@ -604,9 +604,9 @@
                             return '';
                         }).replace(/\s{2,}/g, ' ').trim();
                         return {
-                            numberInSurah: a.numberInSurah,
-                            juz: a.juz,
-                            page: a.page,
+                            numberInSurah: a.verse || (idx + 1),
+                            juz: '—',
+                            page: '—',
                             arabic: a.text,
                             translation: cleanTranslation || rawRu,
                             tafsir: notes.join(' • ')
@@ -621,6 +621,7 @@
                 }
             } catch (e) {}
         }
+
 
         if (!surahData) {
             document.getElementById('ayah-list').innerHTML = '<div style="text-align:center;padding:30px;color:#f87171;">⚠️ Не удалось загрузить суру. Проверьте интернет.</div>';
