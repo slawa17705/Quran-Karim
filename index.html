@@ -607,6 +607,7 @@
             await loadMushafData();
             if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
         } catch (error) {
+            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
             container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить разметку мусхафа. Проверьте соединение и повторите попытку.</div>';
             return false;
         }
@@ -618,6 +619,7 @@
             pageData = await fetchMushafPageLayout(page);
             if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
         } catch (error) {
+            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
             container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;line-height:1.7;">Не удалось получить 15-строчную разметку страницы ' + page + '. Проверьте интернет. Уже открытые страницы доступны из кэша устройства.</div>';
             return false;
         }
@@ -851,7 +853,11 @@
             let lastError = null;
             for (const url of urls) {
                 try {
-                    const response = await fetch(url);
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 12000);
+                    let response;
+                    try { response = await fetch(url, { signal: controller.signal }); }
+                    finally { clearTimeout(timeoutId); }
                     if (!response.ok) throw new Error('HTTP ' + response.status);
                     const data = await response.json();
                     const expectedLines = page <= 2 ? 8 : 15;
