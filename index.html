@@ -862,7 +862,7 @@
         const ayahs = scrollBox.querySelectorAll('.ayah-block[data-surah]');
         let activeSurah = currentSurah;
         let activeAyah = 1;
-        const markerY = scrollBox.getBoundingClientRect().top + 115;
+        const markerY = scrollBox.getBoundingClientRect().top + (bookLayoutMode === 'paged' ? 36 : 115);
 
         for (const ayah of ayahs) {
             if (ayah.getBoundingClientRect().top <= markerY) {
