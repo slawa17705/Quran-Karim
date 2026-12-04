@@ -1,8 +1,8 @@
 # Data sources and attribution
 
-- **604-page Madani Mushaf page boundaries**: adapted from `Mushaf-Learning/quran-text`, file `metadata/pages.json` (https://github.com/Mushaf-Learning/quran-text). The repository identifies its structural metadata source as Tanzil.net. The repository is distributed under MIT; the underlying Tanzil Quran metadata is CC BY 3.0. Attribution: Tanzil.net — https://tanzil.net.
+- **604-page Madani Mushaf page boundaries**: derived from the QPC2 verse-to-page mapping in `zonetecde/mushaf-layout`, commit `3006b52dda1e8be4272c59b3b4174b415d5c5943`, file `src/data/QPC2/verse-mapping.json` (https://github.com/zonetecde/mushaf-layout). Every page start in `mushaf-pages.json` is the first verse assigned to that QPC2 page.
 - **Juz boundaries**: extracted from `metadata/quran-data.xml` in the same repository; the XML header identifies Quran Metadata from Tanzil.net and CC BY 3.0.
-- The page map is verse-start metadata for the standard 604-page Madinah Mushaf. The reader keeps complete ayahs together; it does not reproduce the original 15-line calligraphic page image.
+- The page map and page-line data are taken from the same QPC2 edition, so page navigation and line rendering use matching boundaries. The reader reproduces the 8/15-line structure and verse grouping with Unicode Arabic text; it uses Amiri rather than the upstream page-specific QPC fonts.
 - Arabic text and the Russian translation continue to load from the sources already configured in `index.html`. This attribution file does not grant rights to redistribute third-party fonts or translations.
 
 - **Russian Tafsir as-Saadi**: loaded on demand from `spa5k/tafsir_api`, edition `ru-tafseer-al-saddi`, pinned to release `v1.2.3` (https://github.com/spa5k/tafsir_api). The source identifies the edition as Tafsir as-Saadi in Russian and lists Quranic Universal Library as its source. The tafsir text is not bundled in this repository; the app caches a surah locally after the user opens the commentary. Verify source-specific reuse terms before redistributing the tafsir corpus itself.
