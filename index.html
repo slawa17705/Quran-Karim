@@ -309,7 +309,7 @@
             width: max-content; max-width: none; white-space: nowrap;
             direction: rtl; text-align: center;
             font-family: 'Amiri', 'Noto Naskh Arabic', serif;
-            font-size: clamp(18px, var(--ar-fs, 25px), 28px);
+            font-size: clamp(16px, min(var(--ar-fs, 27px), 3.8vh), 28px);
             line-height: 1.12; color: #fde68a;
             text-shadow: 0 1px 8px rgba(251,191,36,.22);
             transform-origin: center center;
@@ -695,7 +695,7 @@
                 const available = Math.max(0, line.clientWidth - 8);
                 const natural = inner.scrollWidth;
                 if (natural > available && available > 0) {
-                    inner.style.transform = 'scaleX(' + Math.max(0.58, available / natural) + ')';
+                    inner.style.transform = 'scaleX(' + Math.max(0.4, available / natural) + ')';
                 }
             });
         });
@@ -1234,13 +1234,16 @@
         async function turnPagedPage(direction) {
             if (turning) return;
             turning = true;
-            stopAutoScroll();
-            const nextPage = currentMushafPage + (direction === 'forward' ? 1 : -1);
-            if (nextPage >= 1 && nextPage <= 604) {
-                animatePageTurn(direction);
-                await renderMushafPage(nextPage);
+            try {
+                stopAutoScroll();
+                const nextPage = currentMushafPage + (direction === 'forward' ? 1 : -1);
+                if (nextPage >= 1 && nextPage <= 604) {
+                    animatePageTurn(direction);
+                    await renderMushafPage(nextPage);
+                }
+            } finally {
+                turning = false;
             }
-            turning = false;
         }
 
         async function turnScrollPage(direction) {
@@ -1351,7 +1354,7 @@
 
         function onPointerDown(e) {
             if (activePointerId !== null) return;
-            if (e.target && e.target.closest('button, select, input, .ayah-block, .mushaf-ayah')) return;
+            if (e.target && e.target.closest('button, select, input, .ayah-block')) return;
             if (e.button !== undefined && e.button !== 0) return;
             activePointerId = e.pointerId;
             completed = false;
