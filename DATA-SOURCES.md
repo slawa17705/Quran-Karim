@@ -1,6 +1,6 @@
 # Data sources and attribution
 
-- **604-page Madani Mushaf page boundaries**: derived from the QPC2 verse-to-page mapping in `zonetecde/mushaf-layout`, commit `3006b52dda1e8be4272c59b3b4174b415d5c5943`, file `src/data/QPC2/verse-mapping.json` (https://github.com/zonetecde/mushaf-layout). Every page start in `mushaf-pages.json` is the first verse assigned to that QPC2 page.
+- **604-page Madani Mushaf page boundaries**: derived from the QPC2 verse-to-page mapping in `zonetecde/mushaf-layout`, commit `3006b52dda1e8be4272c59b3b4174b415d5c5943`, file `src/data/QPC2/verse-mapping.json` (https://github.com/zonetecde/mushaf-layout). Every page start in `mushaf-pages.json` is the first verse assigned to that QPC2 page. The matching verse-to-page mapping is included as `mushaf-qpc2-verse-mapping.json` and is checked by GitHub Actions.
 - **Juz boundaries**: extracted from `metadata/quran-data.xml` in the same repository; the XML header identifies Quran Metadata from Tanzil.net and CC BY 3.0.
 - The page map and page-line data are taken from the same QPC2 edition, so page navigation and line rendering use matching boundaries. The reader reproduces the 8/15-line structure and verse grouping with Unicode Arabic text; it uses Amiri rather than the upstream page-specific QPC fonts.
 - Arabic text and the Russian translation continue to load from the sources already configured in `index.html`. This attribution file does not grant rights to redistribute third-party fonts or translations.
