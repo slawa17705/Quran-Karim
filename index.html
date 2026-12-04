@@ -673,7 +673,7 @@
             if (!isLoadingNextAuto) {
                 const speed = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
                 // Скорость задаётся в px/кадр при 60 Гц и не зависит от частоты экрана.
-                scrollBox.scrollTop += speed * elapsed;
+                scrollBox.scrollTop += speed * (elapsed / 16.67);
 
                 await appendNextSurahIfNeeded();
 
