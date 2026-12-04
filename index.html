@@ -382,6 +382,12 @@
             border-left: 3px solid #fbbf24; background: #022c22;
             color: #fcd34d; font-size: 13px; line-height: 1.6;
         }
+        @media (orientation: landscape) and (max-height: 540px) {
+            #book-page-scroll.book-paged { padding: 4px 10px calc(46px + env(safe-area-inset-bottom)); }
+            .mushaf-line-inner { font-size: clamp(12px, min(var(--ar-fs, 18px), 2.7vh), 20px); line-height: 1; }
+            .mushaf-line-heading .mushaf-line-inner { font-size: clamp(12px, 2.4vh, 18px); }
+            .mushaf-line-basmala .mushaf-line-inner { font-size: clamp(14px, 2.8vh, 20px); }
+        }
         @media (max-width: 420px) {
             .book-topbar { padding: 8px 7px; gap: 4px; }
             .book-topbar > div:last-child { gap: 3px !important; }
@@ -543,6 +549,7 @@
     let mushafJuzMap = null;
     let currentMushafPage = 1;
     let mushafDataPromise = null;
+    let mushafRenderRequest = 0;
 
     async function loadMushafData() {
         if (mushafPageMap && mushafJuzMap) return true;
@@ -588,6 +595,8 @@
     }
 
     async function renderMushafPage(pageNumber, targetSurah = null, targetAyah = null) {
+        const renderRequest = ++mushafRenderRequest;
+        if (bookLayoutMode !== 'paged') return false;
         const scrollBox = document.getElementById('book-page-scroll');
         const container = document.getElementById('book-ayahs-container');
         const titleEl = document.getElementById('book-surah-title');
@@ -596,6 +605,7 @@
 
         try {
             await loadMushafData();
+            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
         } catch (error) {
             container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить разметку мусхафа. Проверьте соединение и повторите попытку.</div>';
             return false;
@@ -606,6 +616,7 @@
         let pageData;
         try {
             pageData = await fetchMushafPageLayout(page);
+            if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
         } catch (error) {
             container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;line-height:1.7;">Не удалось получить 15-строчную разметку страницы ' + page + '. Проверьте интернет. Уже открытые страницы доступны из кэша устройства.</div>';
             return false;
@@ -670,6 +681,7 @@
             try { surahData.set(surahNum, await fetchSurahWithFallback(surahNum)); }
             catch (error) { surahData.set(surahNum, null); }
         }));
+        if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
 
         const hiddenAyahData = [...verseMap.values()].map((verse) => {
             const ayahs = surahData.get(verse.surah) || [];
@@ -1546,6 +1558,7 @@
     });
     function setBookLayoutMode(mode) {
         bookLayoutMode = mode;
+        if (mode !== 'paged') mushafRenderRequest++;
         fullscreenBook?.classList.toggle('is-paged', mode === 'paged');
         const scrollBox = document.getElementById('book-page-scroll');
         const bismEl = document.getElementById('book-bismillah');
