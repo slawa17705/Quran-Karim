@@ -308,6 +308,40 @@
         #book-fullscreen.is-paged #prev-surah-btn,
         #book-fullscreen.is-paged #next-surah-btn { display: none !important; }
         #book-fullscreen.is-paged .book-bottom-bar { justify-content: center; }
+        #translation-fullscreen {
+            position: fixed; inset: 0; z-index: 800; display: none;
+            flex-direction: column; padding-top: env(safe-area-inset-top);
+            padding-bottom: env(safe-area-inset-bottom);
+            background: linear-gradient(180deg, #042f22, #021a13);
+            color: #fde68a;
+        }
+        .translation-topbar {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 12px; padding: 12px 14px;
+            border-bottom: 2px solid #fbbf24; background: #022c22;
+        }
+        #translation-content {
+            flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
+            padding: 14px 14px 28px; max-width: 960px; width: 100%; margin: 0 auto;
+        }
+        .translation-entry {
+            padding: 14px; margin: 0 0 12px; border-radius: 14px;
+            border: 1px solid rgba(251,191,36,.4); background: rgba(5,59,44,.88);
+        }
+        .translation-entry-title {
+            color: #fbbf24; font-size: 12px; font-weight: 800; margin-bottom: 8px;
+        }
+        .translation-entry-text { color: #fde68a; font-size: 17px; line-height: 1.75; white-space: pre-wrap; }
+        .translation-entry-note {
+            margin-top: 10px; padding: 10px; border-radius: 9px;
+            border-left: 3px solid #fbbf24; background: #022c22;
+            color: #fcd34d; font-size: 13px; line-height: 1.6;
+        }
+        @media (max-width: 420px) {
+            .book-topbar { padding: 8px 7px; gap: 4px; }
+            .book-topbar > div:last-child { gap: 3px !important; }
+            .book-topbar .bar-btn { padding: 0 5px; font-size: 11px; }
+        }
         #book-page-scroll.book-paged::-webkit-scrollbar { display: none; }
         #book-page-scroll.book-paged { scrollbar-width: none; }
         #book-page-scroll .ayah-block,
@@ -361,6 +395,7 @@
             <div id="book-surah-sub" style="font-size:11px;opacity:0.85;">Джуз 1 • Страница 1 из 604</div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
+            <button type="button" id="book-translation-btn" class="bar-btn" title="Открыть перевод Османова и примечания">RU</button>
             <button type="button" id="book-font-dec" class="bar-btn">A−</button>
             <button type="button" id="book-font-inc" class="bar-btn">A+</button>
             <button type="button" id="book-theme-btn" class="bar-btn">🌙</button>
@@ -395,6 +430,17 @@
         </div>
     </div>
 
+</div>
+
+<div id="translation-fullscreen" aria-hidden="true">
+    <div class="translation-topbar">
+        <div>
+            <div style="font-weight:800;font-size:16px;color:#fde68a;">Перевод Османова</div>
+            <div style="font-size:11px;color:#fcd34d;opacity:.9;">Перевод и примечания издания; отдельный тафсир пока не подключён</div>
+        </div>
+        <button type="button" id="translation-close-btn" class="bar-btn" aria-label="Закрыть перевод">×</button>
+    </div>
+    <div id="translation-content"></div>
 </div>
 
 <div id="save-ayah-toast">
@@ -1170,6 +1216,51 @@
         document.documentElement.style.setProperty('--ar-fs', arFontSize + 'px');
         document.documentElement.style.setProperty('--ru-fs', ruFontSize + 'px');
     });
+    function openTranslationPanel() {
+        const panel = document.getElementById('translation-fullscreen');
+        const content = document.getElementById('translation-content');
+        if (!panel || !content) return;
+        content.replaceChildren();
+        const blocks = document.querySelectorAll('#book-ayahs-container .ayah-block');
+        if (!blocks.length) {
+            const empty = document.createElement('p');
+            empty.textContent = 'Сначала загрузите страницу или суру.';
+            content.appendChild(empty);
+        }
+        blocks.forEach((block) => {
+            const entry = document.createElement('article');
+            entry.className = 'translation-entry';
+            const heading = document.createElement('div');
+            heading.className = 'translation-entry-title';
+            heading.textContent = 'Сура ' + block.dataset.surah + ' • Аят ' + block.dataset.ayah;
+            const translation = document.createElement('div');
+            translation.className = 'translation-entry-text';
+            translation.textContent = block.querySelector('.ayah-ru-text')?.textContent || '';
+            entry.append(heading, translation);
+            const note = block.querySelector('.ayah-note-text');
+            if (note) {
+                const noteEl = document.createElement('div');
+                noteEl.className = 'translation-entry-note';
+                noteEl.textContent = note.textContent;
+                entry.appendChild(noteEl);
+            }
+            content.appendChild(entry);
+        });
+        panel.style.display = 'flex';
+        panel.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeTranslationPanel() {
+        const panel = document.getElementById('translation-fullscreen');
+        if (panel) {
+            panel.style.display = 'none';
+            panel.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    document.getElementById('book-translation-btn')?.addEventListener('click', openTranslationPanel);
+    document.getElementById('translation-close-btn')?.addEventListener('click', closeTranslationPanel);
+
     document.getElementById('book-theme-btn')?.addEventListener('click', () => {
         fullscreenBook?.classList.toggle('night-page');
     });
