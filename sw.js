@@ -29,8 +29,10 @@ self.addEventListener('fetch', (event) => {
 
     const url = new URL(req.url);
     const isPinnedQpcFont = url.hostname === 'cdn.jsdelivr.net' &&
-        url.pathname.includes('/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/QPC2/p') &&
-        url.pathname.endsWith('.woff2');
+        url.pathname.includes('/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/') &&
+        ((url.pathname.includes('/fonts/QPC2/') &&
+            (url.pathname.endsWith('.woff2') || url.pathname.endsWith('QPC2BSML.ttf'))) ||
+            url.pathname.endsWith('/fonts/Surahs.ttf'));
     if (isPinnedQpcFont) {
         event.respondWith(
             caches.open(QPC_FONT_CACHE).then(async (cache) => {
