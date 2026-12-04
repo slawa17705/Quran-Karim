@@ -436,6 +436,7 @@
     );
 
     let currentSurah = 1;
+    let currentAyah = 1;
     let selectedAyahToSave = null;
     let arFontSize = 27;
     let ruFontSize = 16;
@@ -508,6 +509,7 @@
         const first = mushafPageMap[currentMushafPage - 1];
         const next = mushafPageMap[currentMushafPage] || null;
         currentSurah = first.sura;
+        currentAyah = first.aya;
         if (quickSelect) quickSelect.value = String(currentSurah);
         if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
         if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(first.sura, first.aya) + ' • Страница ' + currentMushafPage + ' из 604';
@@ -761,6 +763,7 @@
             }
         }
 
+        currentAyah = activeAyah;
         if (activeSurah !== currentSurah) {
             currentSurah = activeSurah;
             const titleEl = document.getElementById('book-surah-title');
@@ -818,6 +821,7 @@
         }
         if (!keepAutoScroll) stopAutoScroll();
         currentSurah = Math.min(114, Math.max(1, Number(surahNum)));
+        currentAyah = Math.max(1, Number(targetAyah) || 1);
         loadedMaxSurah = currentSurah;
         if (quickSelect) quickSelect.value = String(currentSurah);
 
@@ -1182,7 +1186,7 @@
         }
         if (bismEl) bismEl.style.display = (mode === 'scroll' && currentSurah !== 1 && currentSurah !== 9) ? 'block' : 'none';
         if (btn) btn.textContent = mode === 'paged' ? '📜 Лента' : '📖 Страницы';
-        loadAndRenderSurah(currentSurah, 1);
+        loadAndRenderSurah(currentSurah, currentAyah);
     }
     document.getElementById('book-layout-btn')?.addEventListener('click', () => {
         setBookLayoutMode(bookLayoutMode === 'paged' ? 'scroll' : 'paged');
