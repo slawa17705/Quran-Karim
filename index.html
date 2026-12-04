@@ -257,7 +257,7 @@
     <div class="grid-cell" data-cell="4"></div>
 
     <div class="grid-cell center-cell" data-cell="5">
-        <div id="mini-koran-book" title="Удерживайте 1.5 сек, чтобы открыть Священный Коран">
+        <div id="mini-koran-book" title="Нажмите, чтобы открыть Священный Коран">
             <div class="book-spine"></div>
             <div class="book-inner-frame">
                 <div style="font-size:11px;color:#fbbf24;opacity:0.85;">۞</div>
@@ -832,7 +832,7 @@
         targetEl.addEventListener('mouseleave', cancelHold);
     }
 
-    bindHoldAction(miniBook, 1500, 'Раскрываем Священный Коран...', openFullscreenBook);
+    miniBook?.addEventListener('click', openFullscreenBook);
     bindHoldAction(fullscreenBook, 5000, 'Удерживайте 5 сек, чтобы закрыть книгу...', closeFullscreenBook);
 
     document.getElementById('prev-surah-btn')?.addEventListener('click', () => {
