@@ -668,10 +668,10 @@
         container.style.setProperty('--mushaf-page-font', '"' + qpcFontFamily + '"');
         const linesHtml = pageData.lines.map((line) => {
             if (line.type === 'surah-header') {
-                return '<div class="mushaf-line mushaf-line-heading"><div class="mushaf-line-inner">' + esc(line.surah || '') + '</div></div>';
+                return '<div class="mushaf-line mushaf-line-heading"><div class="mushaf-line-inner" data-fallback="' + esc(line.text || '') + '">' + esc(line.surah || '') + '</div></div>';
             }
             if (line.type === 'basmala') {
-                return '<div class="mushaf-line mushaf-line-basmala"><div class="mushaf-line-inner">' + esc(line.qpcV2 || '') + '</div></div>';
+                return '<div class="mushaf-line mushaf-line-basmala"><div class="mushaf-line-inner" data-fallback="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">' + esc(line.qpcV2 || '') + '</div></div>';
             }
             const groups = [];
             for (const word of (line.words || [])) {
@@ -682,15 +682,16 @@
                 const key = surah + ':' + ayah;
                 let group = groups[groups.length - 1];
                 if (!group || group.key !== key) {
-                    group = { key, surah, ayah, words: [] };
+                    group = { key, surah, ayah, words: [], fallbackWords: [] };
                     groups.push(group);
                 }
                 group.words.push(word.qpcV2 || word.word || '');
+                group.fallbackWords.push(word.word || '');
             }
             const textHtml = groups.length
                 ? groups.map((group) => {
                     const isSaved = savedPlace && Number(savedPlace.surahNum) === group.surah && Number(savedPlace.ayahNum) === group.ayah;
-                    return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '">' + esc(group.words.join(' ')) + '</span>';
+                    return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '" data-fallback="' + esc(group.fallbackWords.join(' ')) + '">' + esc(group.words.join(' ')) + '</span>';
                 }).join(' ')
                 : esc(line.text || '');
             return '<div class="mushaf-line"><div class="mushaf-line-inner">' + textHtml + '</div></div>';
@@ -721,6 +722,15 @@
         if (pageData.lines.some((line) => line.type === 'surah-header')) fontLoads.push(document.fonts.load('24px "QPCSurahs"'));
         try { await Promise.all(fontLoads); } catch (fontError) { console.warn('Не удалось загрузить один из шрифтов QPC2:', page, fontError); }
         if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
+        if (!document.fonts.check('24px "' + qpcFontFamily + '"')) {
+            container.querySelectorAll('.mushaf-ayah').forEach((word) => { word.textContent = word.dataset.fallback || ''; });
+        }
+        if (!document.fonts.check('24px "QPC2Basmala"')) {
+            container.querySelectorAll('.mushaf-line-basmala .mushaf-line-inner').forEach((line) => { line.textContent = line.dataset.fallback || ''; });
+        }
+        if (!document.fonts.check('24px "QPCSurahs"')) {
+            container.querySelectorAll('.mushaf-line-heading .mushaf-line-inner').forEach((line) => { line.textContent = line.dataset.fallback || ''; });
+        }
         container.querySelectorAll('.mushaf-line:not(.mushaf-line-heading):not(.mushaf-line-basmala)').forEach((line) => {
             const inner = line.querySelector('.mushaf-line-inner');
             if (!inner) return;
