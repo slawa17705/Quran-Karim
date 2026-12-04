@@ -3,8 +3,9 @@ const STATIC_ASSETS = [
     '/',
     '/index.html',
     '/manifest.json',
-    '/icon-512.png'
+    '/icon.svg'
 ];
+
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
