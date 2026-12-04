@@ -404,7 +404,21 @@
             font-family: 'Amiri',serif;
             font-size: 14px;
         }
-        .mushaf-counter { color: #f5d98b; font-size: 11px; white-space: nowrap; }
+        .mushaf-counter { display:none; }
+        .mushaf-meta-line {
+            display:flex; gap:12px; align-items:center; margin-top:3px;
+            color:#e7c36e; font-size:11px; font-weight:700; white-space:nowrap;
+        }
+        .book-topbar { max-width:none; padding:7px 12px; min-height:54px; }
+        #book-page-scroll.book-paged { max-width:none; margin:0; flex:1; min-height:0; }
+        #book-page-scroll.book-paged #book-ayahs-container.mushaf-pages-container {
+            width:100%; height:100%; min-height:0;
+        }
+        .mushaf-page { max-width:none; width:100%; height:100%; border-radius:2px; }
+        .mushaf-page-content { overflow:hidden; }
+        .mushaf-page .ayah-block { break-inside:avoid; }
+        .mushaf-page .ayah-ar-text { overflow-wrap:anywhere; }
+        .mushaf-page .ayah-ru-text { overflow-wrap:anywhere; }
         .mushaf-turn-sheet {
             display: flex !important;
             position: absolute !important;
@@ -478,6 +492,7 @@
         <div style="min-width:0;">
             <div id="book-surah-title" style="font-weight:800;font-size:15px;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">1. Аль-Фатиха</div>
             <div id="book-surah-sub" style="font-size:11px;opacity:0.85;">Удерживайте экран 5 сек, чтобы закрыть книгу</div>
+            <div class="mushaf-meta-line"><span id="mushaf-juz-label">Джуз —</span><span id="mushaf-page-label">Страница —</span></div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
             <button type="button" id="book-font-dec" class="bar-btn">A−</button>
@@ -701,7 +716,9 @@
                                 num: item.verse || item.numberInSurah || item.number || (idx + 1),
                                 ar: item.text || item.arabic || '',
                                 ru: cleanRu || rawRu,
-                                note: notes.join(' • ')
+                                note: notes.join(' • '),
+                                page: Number(item.page || item.mushafPage || 0) || null,
+                                juz: Number(item.juz || 0) || null
                             };
                         });
                         if (parsed.some(a => !a.ar || !a.ru)) continue;
@@ -746,7 +763,7 @@
         return prefix + ayahs.map((a) => {
             const isSaved = isSavedSurah && saved.ayahNum === a.num;
             const noteHtml = a.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(a.note) + '</div>' : '';
-            return '<div class="ayah-block ' + (isSaved ? 'saved-ayah' : '') + '" id="page-ayah-' + surahNum + '-' + a.num + '" data-surah="' + surahNum + '" data-ayah="' + a.num + '">' +
+            return '<div class="ayah-block ' + (isSaved ? 'saved-ayah' : '') + '" id="page-ayah-' + surahNum + '-' + a.num + '" data-surah="' + surahNum + '" data-ayah="' + a.num + '" data-page="' + (a.page || '') + '" data-juz="' + (a.juz || '') + '">' +
                 '<div class="ayah-meta-row"><span>Аят ' + surahNum + ':' + a.num + '</span><span>' + (isSaved ? '🔖 Сохранено (' + esc(saved.savedAt) + ')' : 'Нажмите, чтобы сохранить') + '</span></div>' +
                 '<div class="ayah-ar-text">' + esc(a.ar) + '</div>' +
                 '<div class="ayah-ru-text">' + esc(a.ru) + '</div>' +
@@ -770,68 +787,91 @@
         });
     }
 
-    // Настоящая постраничная раскладка: каждый аят помещается в измеренную страницу,
-    // а не распределяется браузером по CSS-колонкам.
+    // Одна полноэкранная страница. При наличии метаданных AlQuran Cloud
+    // сохраняем стандартные номера страниц и джузов Мединского мусхафа.
     function paginateMushaf(targetAyah = 1) {
         const scrollBox = document.getElementById('book-page-scroll');
         const container = document.getElementById('book-ayahs-container');
         if (!scrollBox || !container) return;
 
-        const sourceNodes = Array.from(container.childNodes).filter(node =>
+        const nodes = Array.from(container.childNodes).filter(node =>
             node.nodeType === Node.ELEMENT_NODE || (node.textContent || '').trim()
         );
         container.innerHTML = '';
         container.classList.add('mushaf-pages-container');
 
-        const pageWidth = Math.max(220, scrollBox.clientWidth - 34);
-        const pageHeight = Math.max(300, scrollBox.clientHeight - 34);
+        const pageWidth = Math.max(220, scrollBox.clientWidth - 30);
+        const pageHeight = Math.max(300, scrollBox.clientHeight - 28);
+        const availableHeight = pageHeight - 58;
+
         const measurePage = document.createElement('section');
-        measurePage.className = 'mushaf-page';
-        measurePage.style.cssText = 'position:absolute;left:-100000px;top:0;display:block;width:' + pageWidth + 'px;height:' + pageHeight + 'px;visibility:hidden;';
+        measurePage.className = 'mushaf-page active';
+        measurePage.style.cssText = 'position:absolute;left:-100000px;top:0;display:flex;width:' + pageWidth + 'px;height:' + pageHeight + 'px;visibility:hidden;';
         const measureContent = document.createElement('div');
         measureContent.className = 'mushaf-page-content';
+        measureContent.style.height = availableHeight + 'px';
         measurePage.appendChild(measureContent);
         container.appendChild(measurePage);
 
         const groups = [];
-        let group = [];
-        const contentHeight = pageHeight - 54;
-        measureContent.style.height = contentHeight + 'px';
+        const hasStandardPageData = nodes.some(node => node.matches?.('.ayah-block[data-page]:not([data-page=""])'));
+        let currentGroup = [];
+        let currentKey = null;
 
-        sourceNodes.forEach(node => {
-            measureContent.appendChild(node);
-            if (measureContent.scrollHeight > contentHeight && group.length > 0) {
-                measureContent.removeChild(node);
-                groups.push(group);
-                group = [];
-                measureContent.innerHTML = '';
-                measureContent.appendChild(node);
+        function flush() {
+            if (currentGroup.length) groups.push({ nodes: currentGroup, key: currentKey });
+            currentGroup = [];
+        }
+
+        if (hasStandardPageData) {
+            for (const node of nodes) {
+                if (node.matches?.('.ayah-block')) {
+                    const pageKey = node.dataset.page || 'fallback-' + groups.length;
+                    if (currentGroup.length && pageKey !== currentKey) flush();
+                    currentKey = pageKey;
+                } else if (!currentGroup.length) {
+                    currentKey = 'intro-' + groups.length;
+                }
+                currentGroup.push(node);
             }
-            group.push(node);
-        });
-        if (group.length) groups.push(group);
+            flush();
+        } else {
+            for (const node of nodes) {
+                measureContent.appendChild(node);
+                if (measureContent.scrollHeight > availableHeight && currentGroup.length) {
+                    measureContent.removeChild(node);
+                    flush();
+                    measureContent.innerHTML = '';
+                    measureContent.appendChild(node);
+                }
+                currentGroup.push(node);
+                if (currentKey === null) currentKey = 'local-' + groups.length;
+            }
+            flush();
+        }
         measurePage.remove();
 
         mushafPages = [];
-        groups.forEach((nodes, index) => {
+        groups.forEach((group, index) => {
             const page = document.createElement('section');
             page.className = 'mushaf-page';
             page.dataset.pageIndex = String(index);
+            const firstAyah = group.nodes.find(node => node.matches?.('.ayah-block'));
+            page.dataset.mushafPage = firstAyah?.dataset.page || '';
+            page.dataset.juz = firstAyah?.dataset.juz || '';
             const content = document.createElement('div');
             content.className = 'mushaf-page-content';
-            nodes.forEach(node => content.appendChild(node));
+            group.nodes.forEach(node => content.appendChild(node));
             const footer = document.createElement('div');
             footer.className = 'mushaf-page-footer';
-            footer.innerHTML = '<span>۞</span><span>' + (index + 1) + '</span><span>۞</span>';
+            footer.innerHTML = '<span>۞</span><span>' + (page.dataset.mushafPage || (index + 1)) + '</span><span>۞</span>';
             page.append(content, footer);
             container.appendChild(page);
             mushafPages.push(page);
         });
 
         const target = container.querySelector('#page-ayah-' + currentSurah + '-' + targetAyah);
-        mushafPageIndex = target
-            ? Math.max(0, mushafPages.findIndex(page => page.contains(target)))
-            : 0;
+        mushafPageIndex = target ? Math.max(0, mushafPages.findIndex(page => page.contains(target))) : 0;
         showMushafPage(mushafPageIndex);
     }
 
@@ -839,8 +879,15 @@
         if (!mushafPages.length) return;
         mushafPageIndex = Math.max(0, Math.min(index, mushafPages.length - 1));
         mushafPages.forEach((page, i) => page.classList.toggle('active', i === mushafPageIndex));
+        const currentPage = mushafPages[mushafPageIndex];
         const counter = document.getElementById('mushaf-page-counter');
         if (counter) counter.textContent = (mushafPageIndex + 1) + ' / ' + mushafPages.length;
+        const pageLabel = document.getElementById('mushaf-page-label');
+        const juzLabel = document.getElementById('mushaf-juz-label');
+        const actualPage = currentPage?.dataset.mushafPage;
+        const actualJuz = currentPage?.dataset.juz;
+        if (pageLabel) pageLabel.textContent = 'Страница ' + (actualPage || (mushafPageIndex + 1));
+        if (juzLabel) juzLabel.textContent = 'Джуз ' + (actualJuz || '—');
         const scrollBox = document.getElementById('book-page-scroll');
         if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
         syncSurahTitleWithReadingPosition();
@@ -885,6 +932,11 @@
             const titleEl = document.getElementById('book-surah-title');
             if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
             if (quickSelect) quickSelect.value = String(currentSurah);
+            const currentPage = mushafPages[mushafPageIndex];
+            const pageLabel = document.getElementById('mushaf-page-label');
+            const juzLabel = document.getElementById('mushaf-juz-label');
+            if (pageLabel && currentPage) pageLabel.textContent = 'Страница ' + (currentPage.dataset.mushafPage || (mushafPageIndex + 1));
+            if (juzLabel && currentPage) juzLabel.textContent = 'Джуз ' + (currentPage.dataset.juz || '—');
         }
     }
 
