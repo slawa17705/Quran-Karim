@@ -1,6 +1,6 @@
-const CACHE_NAME = 'koran-osmanov-v10';
+const CACHE_NAME = 'koran-osmanov-v11';
 const APP_BASE = new URL('./', self.registration.scope);
-const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'icon.svg']
+const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'icon.svg', 'mushaf-pages.json', 'mushaf-juz.json']
     .map((path) => new URL(path, APP_BASE).toString());
 
 self.addEventListener('install', (event) => {
