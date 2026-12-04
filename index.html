@@ -280,27 +280,36 @@
         }
 
     
-        /* Горизонтальная книжная раскладка: страницы идут слева направо */
+        /* Настоящий постраничный режим: одна страница на экран, без CSS-колонок */
         #book-page-scroll.book-paged {
-            overflow-x: auto !important; overflow-y: hidden !important;
-            direction: ltr; scroll-behavior: auto; overscroll-behavior-x: contain;
+            overflow: hidden !important;
+            direction: ltr;
             touch-action: pan-y;
+            padding: 18px 16px 30px;
+            overscroll-behavior: none;
+            background:
+                radial-gradient(ellipse at center, rgba(16, 95, 68, .28), transparent 72%),
+                rgba(4, 47, 34, .96) !important;
         }
         #book-page-scroll.book-paged #book-ayahs-container {
-            display: block; width: 100%; height: 100%;
-            column-width: min(904px, calc(100vw - 56px)); column-gap: 28px;
-            column-rule: 1px solid rgba(251,191,36,.28);
-            column-fill: auto; direction: ltr; padding-bottom: 12px;
+            display: block; width: 100%; min-height: 100%;
+            columns: auto; column-width: auto; column-count: auto;
+            direction: ltr; padding: 0 0 12px;
         }
-        #book-page-scroll.book-paged .ayah-block,
-        #book-page-scroll.book-paged .bismillah-header,
-        #book-page-scroll.book-paged .surah-divider {
+        #book-page-scroll.book-paged .ayah-block {
+            display: block; width: 100%; margin: 0 0 10px;
             break-inside: avoid; page-break-inside: avoid;
         }
-        #book-page-scroll.book-paged .ayah-block { display: inline-block; width: 100%; }
         #book-page-scroll.book-paged .ayah-ar-text,
         #book-page-scroll.book-paged .ayah-ru-text,
         #book-page-scroll.book-paged .ayah-note-text { direction: rtl; }
+        #book-fullscreen.is-paged #auto-scroll-btn,
+        #book-fullscreen.is-paged #auto-scroll-speed,
+        #book-fullscreen.is-paged #prev-surah-btn,
+        #book-fullscreen.is-paged #next-surah-btn { display: none !important; }
+        #book-fullscreen.is-paged .book-bottom-bar { justify-content: center; }
+        #book-page-scroll.book-paged::-webkit-scrollbar { display: none; }
+        #book-page-scroll.book-paged { scrollbar-width: none; }
         #book-page-scroll .ayah-block,
         #book-page-scroll .ayah-block * {
             -webkit-user-select: none !important; user-select: none !important;
@@ -349,7 +358,7 @@
     <div class="book-topbar">
         <div style="min-width:0;">
             <div id="book-surah-title" style="font-weight:800;font-size:15px;color:#fde68a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">1. Аль-Фатиха</div>
-            <div id="book-surah-sub" style="font-size:11px;opacity:0.85;">Удерживайте экран 5 сек, чтобы закрыть книгу</div>
+            <div id="book-surah-sub" style="font-size:11px;opacity:0.85;">Джуз 1 • Страница 1 из 604</div>
         </div>
         <div style="display:flex;gap:6px;flex-shrink:0;">
             <button type="button" id="book-font-dec" class="bar-btn">A−</button>
@@ -433,6 +442,103 @@
     let autoScrollOn = false;
     let autoScrollTimer = null;
     let bookLayoutMode = 'scroll';
+    let mushafPageMap = null;
+    let mushafJuzMap = null;
+    let currentMushafPage = 1;
+    let mushafDataPromise = null;
+
+    async function loadMushafData() {
+        if (mushafPageMap && mushafJuzMap) return true;
+        if (!mushafDataPromise) {
+            mushafDataPromise = (async () => {
+                const [pagesResponse, juzResponse] = await Promise.all([
+                    fetch('./mushaf-pages.json'),
+                    fetch('./mushaf-juz.json')
+                ]);
+                if (!pagesResponse.ok || !juzResponse.ok) throw new Error('Не удалось загрузить разметку мусхафа');
+                const [pages, juz] = await Promise.all([pagesResponse.json(), juzResponse.json()]);
+                if (!Array.isArray(pages) || pages.length !== 604 || !Array.isArray(juz) || juz.length !== 30) {
+                    throw new Error('Некорректная разметка мусхафа');
+                }
+                mushafPageMap = pages;
+                mushafJuzMap = juz;
+                return true;
+            })().catch((error) => {
+                mushafDataPromise = null;
+                throw error;
+            });
+        }
+        return mushafDataPromise;
+    }
+
+    function getMushafPageForVerse(surahNum, ayahNum) {
+        if (!mushafPageMap) return 1;
+        let page = 1;
+        for (const entry of mushafPageMap) {
+            if (entry.sura < surahNum || (entry.sura === surahNum && entry.aya <= ayahNum)) page = entry.page;
+            else break;
+        }
+        return page;
+    }
+
+    function getJuzForVerse(surahNum, ayahNum) {
+        let juz = 1;
+        for (const entry of (mushafJuzMap || [])) {
+            if (entry.sura < surahNum || (entry.sura === surahNum && entry.aya <= ayahNum)) juz = entry.juz;
+            else break;
+        }
+        return juz;
+    }
+
+    async function renderMushafPage(pageNumber) {
+        const scrollBox = document.getElementById('book-page-scroll');
+        const container = document.getElementById('book-ayahs-container');
+        const titleEl = document.getElementById('book-surah-title');
+        const subEl = document.getElementById('book-surah-sub');
+        if (!scrollBox || !container) return false;
+
+        try {
+            await loadMushafData();
+        } catch (error) {
+            container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить точную разметку 604 страниц. Проверьте соединение и обновите приложение.</div>';
+            return false;
+        }
+
+        currentMushafPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
+        const first = mushafPageMap[currentMushafPage - 1];
+        const next = mushafPageMap[currentMushafPage] || null;
+        currentSurah = first.sura;
+        if (quickSelect) quickSelect.value = String(currentSurah);
+        if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
+        if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(first.sura, first.aya) + ' • Страница ' + currentMushafPage + ' из 604';
+
+        container.innerHTML = '<div style="text-align:center;padding:32px;opacity:.8;">⏳ Загружаем страницу мусхафа…</div>';
+        scrollBox.scrollTop = 0;
+        scrollBox.scrollLeft = 0;
+
+        const lastSurah = next ? next.sura : 114;
+        const htmlParts = [];
+        for (let surah = first.sura; surah <= lastSurah; surah++) {
+            const ayahs = await fetchSurahWithFallback(surah);
+            if (!ayahs || !ayahs.length) {
+                container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить суру ' + surah + '. Проверьте интернет и повторите попытку.</div>';
+                return false;
+            }
+            const fromAyah = surah === first.sura ? first.aya : 1;
+            const toAyah = next && surah === next.sura ? next.aya - 1 : (surah === first.sura && next && next.sura > surah ? ayahs.length : ayahs.length);
+            const selected = ayahs.filter((ayah) => Number(ayah.num) >= fromAyah && Number(ayah.num) <= toAyah);
+            if (selected.length) {
+                const includeDivider = surah !== first.sura || first.aya === 1;
+                htmlParts.push(buildSurahHtmlBlock(surah, selected, includeDivider));
+            }
+        }
+
+        container.innerHTML = htmlParts.join('') || '<div style="padding:24px;text-align:center;">На этой странице нет доступных аятов.</div>';
+        bindAyahClickHandlers(container);
+        scrollBox.scrollTop = 0;
+        scrollBox.scrollLeft = 0;
+        return true;
+    }
 
     function getSavedPlace() {
         try { return JSON.parse(localStorage.getItem(BOOKMARK_KEY) || 'null'); } catch (e) { return null; }
@@ -714,6 +820,14 @@
     }
 
     async function loadAndRenderSurah(surahNum, targetAyah = 1, keepAutoScroll = false) {
+        if (bookLayoutMode === 'paged') {
+            if (!keepAutoScroll) stopAutoScroll();
+            const targetPage = await (async () => {
+                try { await loadMushafData(); } catch (e) { return 1; }
+                return getMushafPageForVerse(Number(surahNum), Number(targetAyah));
+            })();
+            return renderMushafPage(targetPage);
+        }
         if (!keepAutoScroll) stopAutoScroll();
         currentSurah = Math.min(114, Math.max(1, Number(surahNum)));
         loadedMaxSurah = currentSurah;
@@ -859,39 +973,10 @@
             if (turning) return;
             turning = true;
             stopAutoScroll();
-            const width = scrollBox.clientWidth || window.innerWidth;
-            const currentLeft = scrollBox.scrollLeft;
-            const maxLeft = Math.max(0, scrollBox.scrollWidth - width);
-
-            if (direction === 'forward' && currentLeft >= maxLeft - 12) {
-                const before = loadedMaxSurah;
-                await appendNextSurahIfNeeded();
-                if (loadedMaxSurah === before && loadedMaxSurah < 114) {
-                    const next = loadedMaxSurah + 1;
-                    const nextAyahs = await fetchSurahWithFallback(next);
-                    if (nextAyahs) {
-                        loadedMaxSurah = next;
-                        const container = document.getElementById('book-ayahs-container');
-                        container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
-                        bindAyahClickHandlers(container);
-                    }
-                }
-            }
-
-            const newMax = Math.max(0, scrollBox.scrollWidth - width);
-            let target = currentLeft;
-            if (direction === 'forward') target = Math.min(newMax, currentLeft + width);
-            else if (currentLeft > 8) target = Math.max(0, currentLeft - width);
-            else if (currentSurah > 1) {
-                const previous = currentSurah - 1;
-                const ok = await loadAndRenderSurah(previous, 1);
-                if (ok) target = Math.max(0, scrollBox.scrollWidth - width);
-            }
-
-            if (target !== currentLeft || (direction === 'backward' && currentSurah > 1 && currentLeft <= 8)) {
+            const nextPage = currentMushafPage + (direction === 'forward' ? 1 : -1);
+            if (nextPage >= 1 && nextPage <= 604) {
                 animatePageTurn(direction);
-                scrollBox.scrollLeft = target;
-                syncSurahTitleWithReadingPosition();
+                await renderMushafPage(nextPage);
             }
             turning = false;
         }
@@ -1098,6 +1183,7 @@
     });
     function setBookLayoutMode(mode) {
         bookLayoutMode = mode;
+        fullscreenBook?.classList.toggle('is-paged', mode === 'paged');
         const scrollBox = document.getElementById('book-page-scroll');
         const bismEl = document.getElementById('book-bismillah');
         const btn = document.getElementById('book-layout-btn');
