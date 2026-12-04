@@ -1,0 +1,16 @@
+{
+  "name": "koran-osmanov-pwa",
+  "version": "1.0.0",
+  "description": "Священный Коран — арабский текст, перевод и тафсир М.-Н. О. Османова (PWA)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "axios": "^1.7.7",
+    "express": "^4.21.1"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
