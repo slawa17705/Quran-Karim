@@ -12,6 +12,11 @@ const serviceWorker = readFileSync('sw.js', 'utf8');
 if (!serviceWorker.includes('mushaf-pages.json') || !serviceWorker.includes('mushaf-juz.json')) {
   throw new Error('Service worker must precache Mushaf metadata');
 }
+if (!serviceWorker.includes("koran-osmanov-v27") ||
+    !serviceWorker.includes("QPC_FONT_CACHE") ||
+    !serviceWorker.includes("fonts/QPC2/p")) {
+  throw new Error('Service worker must version the app cache and retain visited QPC2 fonts for offline use');
+}
 
 const source = readFileSync('index.html', 'utf8');
 for (const required of ['fetchMushafPageLayout', 'MUSHAF_LAYOUT_BASE_URL', 'mushaf-verse-data', 'mushaf-line-inner', 'grid-template-rows: repeat(var(--mushaf-line-count']) {
