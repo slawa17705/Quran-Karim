@@ -568,6 +568,41 @@
         });
     }
 
+    function syncSurahTitleWithReadingPosition() {
+        const scrollBox = document.getElementById('book-page-scroll');
+        if (!scrollBox) return;
+        const markerY = scrollBox.getBoundingClientRect().top + 115;
+        const ayahs = scrollBox.querySelectorAll('.ayah-block[data-surah]');
+        let activeSurah = currentSurah;
+        for (const ayah of ayahs) {
+            if (ayah.getBoundingClientRect().top <= markerY) {
+                activeSurah = Number(ayah.dataset.surah) || activeSurah;
+            } else {
+                break;
+            }
+        }
+        if (activeSurah !== currentSurah) {
+            currentSurah = activeSurah;
+            const titleEl = document.getElementById('book-surah-title');
+            if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
+            if (quickSelect) quickSelect.value = String(currentSurah);
+        }
+    }
+
+    (function bindReadingPositionTitle() {
+        const scrollBox = document.getElementById('book-page-scroll');
+        if (!scrollBox) return;
+        let scheduled = false;
+        scrollBox.addEventListener('scroll', () => {
+            if (scheduled) return;
+            scheduled = true;
+            requestAnimationFrame(() => {
+                scheduled = false;
+                syncSurahTitleWithReadingPosition();
+            });
+        }, { passive: true });
+    })();
+
     async function appendNextSurahIfNeeded() {
         if (isAppendingSurah || loadedMaxSurah >= 114) return;
         const scrollBox = document.getElementById('book-page-scroll');
