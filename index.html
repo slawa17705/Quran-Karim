@@ -278,6 +278,34 @@
             .page-turn-forward, .page-turn-backward { animation-duration: .01ms; }
         }
 
+    
+        /* Горизонтальная книжная раскладка: страницы идут слева направо */
+        #book-page-scroll.book-paged {
+            overflow-x: auto !important; overflow-y: hidden !important;
+            direction: ltr; scroll-behavior: auto; overscroll-behavior-x: contain;
+            touch-action: pan-y;
+        }
+        #book-page-scroll.book-paged #book-ayahs-container {
+            display: block; width: calc(100vw - 28px); height: 100%;
+            column-width: calc(100vw - 56px); column-gap: 28px;
+            column-fill: auto; direction: ltr; padding-bottom: 12px;
+        }
+        #book-page-scroll.book-paged .ayah-block,
+        #book-page-scroll.book-paged .bismillah-header,
+        #book-page-scroll.book-paged .surah-divider {
+            break-inside: avoid; page-break-inside: avoid;
+        }
+        #book-page-scroll.book-paged .ayah-block { display: inline-block; width: 100%; }
+        #book-page-scroll.book-paged .ayah-ar-text,
+        #book-page-scroll.book-paged .ayah-ru-text,
+        #book-page-scroll.book-paged .ayah-note-text { direction: rtl; }
+        #mini-koran-book { touch-action: none; -webkit-user-select: none; user-select: none; }
+        #mini-koran-book * { -webkit-user-select: none; user-select: none; }
+        .hold-active, .hold-active * { -webkit-user-select: none !important; user-select: none !important; }
+        .hold-active { -webkit-touch-callout: none !important; }
+        #book-page-scroll.book-paged::-webkit-scrollbar { display: none; }
+        #book-page-scroll.book-paged { scrollbar-width: none; }
+
     </style>
 
 </head>
@@ -320,6 +348,7 @@
             <button type="button" id="book-font-dec" class="bar-btn">A−</button>
             <button type="button" id="book-font-inc" class="bar-btn">A+</button>
             <button type="button" id="book-theme-btn" class="bar-btn">🌙</button>
+            <button type="button" id="book-layout-btn" class="bar-btn">📖 Страницы</button>
         </div>
     </div>
 
@@ -396,6 +425,7 @@
     let ruFontSize = 16;
     let autoScrollOn = false;
     let autoScrollTimer = null;
+    let bookLayoutMode = 'scroll';
 
     function getSavedPlace() {
         try { return JSON.parse(localStorage.getItem(BOOKMARK_KEY) || 'null'); } catch (e) { return null; }
@@ -668,9 +698,10 @@
         const scrollBox = document.getElementById('book-page-scroll');
 
         if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
-        if (bismEl) bismEl.style.display = (currentSurah !== 1 && currentSurah !== 9) ? 'block' : 'none';
+        const showBismillah = currentSurah !== 1 && currentSurah !== 9;
+        if (bismEl) bismEl.style.display = (showBismillah && bookLayoutMode !== 'paged') ? 'block' : 'none';
         if (container) container.innerHTML = '<div style="text-align:center;padding:40px;opacity:0.7;">⏳ Открываем страницу Священного Корана...</div>';
-        if (scrollBox) scrollBox.scrollTop = 0;
+        if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
 
         const ayahs = await fetchSurahWithFallback(currentSurah);
         if (!ayahs) {
@@ -678,13 +709,18 @@
             return false;
         }
 
-        container.innerHTML = buildSurahHtmlBlock(currentSurah, ayahs, false);
+        const pageBismillah = bookLayoutMode === 'paged' && showBismillah
+            ? '<div class="bismillah-header">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>' : '';
+        container.innerHTML = pageBismillah + buildSurahHtmlBlock(currentSurah, ayahs, false);
         bindAyahClickHandlers(container);
 
         if (targetAyah > 1) {
             setTimeout(() => {
                 const el = document.getElementById('page-ayah-' + currentSurah + '-' + targetAyah);
-                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (el && bookLayoutMode === 'paged') {
+                    const pageWidth = scrollBox.clientWidth || window.innerWidth;
+                    scrollBox.scrollLeft = Math.floor(el.offsetLeft / pageWidth) * pageWidth;
+                } else if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 90);
         }
         await appendNextSurahIfNeeded();
@@ -785,13 +821,55 @@
             sheet.classList.add('page-turn-sheet', direction === 'forward' ? 'page-turn-forward' : 'page-turn-backward');
             sheet.setAttribute('aria-hidden', 'true');
             sheet.scrollTop = scrollBox.scrollTop;
+            sheet.scrollLeft = scrollBox.scrollLeft;
             sheet.querySelectorAll('button, select, input').forEach(el => el.tabIndex = -1);
             scrollBox.appendChild(sheet);
             sheet.addEventListener('animationend', () => sheet.remove(), { once: true });
             setTimeout(() => sheet.remove(), 700);
         }
 
-        async function turnPage(direction) {
+        async function turnPagedPage(direction) {
+            if (turning) return;
+            turning = true;
+            stopAutoScroll();
+            const width = scrollBox.clientWidth || window.innerWidth;
+            const currentLeft = scrollBox.scrollLeft;
+            const maxLeft = Math.max(0, scrollBox.scrollWidth - width);
+
+            if (direction === 'forward' && currentLeft >= maxLeft - 12) {
+                const before = loadedMaxSurah;
+                await appendNextSurahIfNeeded();
+                if (loadedMaxSurah === before && loadedMaxSurah < 114) {
+                    const next = loadedMaxSurah + 1;
+                    const nextAyahs = await fetchSurahWithFallback(next);
+                    if (nextAyahs) {
+                        loadedMaxSurah = next;
+                        const container = document.getElementById('book-ayahs-container');
+                        container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
+                        bindAyahClickHandlers(container);
+                    }
+                }
+            }
+
+            const newMax = Math.max(0, scrollBox.scrollWidth - width);
+            let target = currentLeft;
+            if (direction === 'forward') target = Math.min(newMax, currentLeft + width);
+            else if (currentLeft > 8) target = Math.max(0, currentLeft - width);
+            else if (currentSurah > 1) {
+                const previous = currentSurah - 1;
+                const ok = await loadAndRenderSurah(previous, 1);
+                if (ok) target = Math.max(0, scrollBox.scrollWidth - width);
+            }
+
+            if (target !== currentLeft || (direction === 'backward' && currentSurah > 1 && currentLeft <= 8)) {
+                animatePageTurn(direction);
+                scrollBox.scrollLeft = target;
+                syncSurahTitleWithReadingPosition();
+            }
+            turning = false;
+        }
+
+        async function turnScrollPage(direction) {
             if (turning) return;
             turning = true;
             stopAutoScroll();
@@ -816,21 +894,24 @@
 
             const updatedMax = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
             let targetTop = currentTop;
-            if (direction === 'forward') {
-                targetTop = Math.min(updatedMax, currentTop + pageHeight);
-            } else if (currentTop > 8) {
-                targetTop = Math.max(0, currentTop - pageHeight);
-            } else if (currentSurah > 1) {
+            if (direction === 'forward') targetTop = Math.min(updatedMax, currentTop + pageHeight);
+            else if (currentTop > 8) targetTop = Math.max(0, currentTop - pageHeight);
+            else if (currentSurah > 1) {
                 await loadAndRenderSurah(currentSurah - 1, 1);
                 targetTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
             }
 
-            if (targetTop !== currentTop || direction === 'backward' && currentTop <= 8 && currentSurah > 1) {
+            if (targetTop !== currentTop || (direction === 'backward' && currentTop <= 8 && currentSurah > 1)) {
                 animatePageTurn(direction);
                 scrollBox.scrollTop = targetTop;
                 syncSurahTitleWithReadingPosition();
             }
             turning = false;
+        }
+
+        async function turnPage(direction) {
+            if (bookLayoutMode === 'paged') await turnPagedPage(direction);
+            else await turnScrollPage(direction);
         }
 
         scrollBox.addEventListener('touchstart', (e) => {
@@ -845,12 +926,9 @@
             const t = e.changedTouches.item(0);
             const dx = t.clientX - touchStartX;
             const dy = Math.abs(t.clientY - touchStartY);
-            if (Math.abs(dx) > 75 && dy < 65) {
-                turnPage(dx < 0 ? 'forward' : 'backward');
-            }
+            if (Math.abs(dx) > 75 && dy < 65) turnPage(dx < 0 ? 'forward' : 'backward');
         }, { passive: true });
     })();
-
 
 
     const miniBook = document.getElementById('mini-koran-book');
@@ -875,49 +953,79 @@
         updateMiniCoverLabel();
     }
 
-    function bindHoldAction(targetEl, durationMs, labelText, onComplete) {
+    function bindHoldAction(targetEl, labelText, onComplete) {
         if (!targetEl) return;
+        let qualificationTimer = null;
         let rafId = null;
-        let startTime = 0;
+        let holdStartTime = 0;
+        let activePointerId = null;
+        let completed = false;
 
-        function cancelHold() {
-            if (rafId) cancelAnimationFrame(rafId);
+        function clearHold() {
+            if (qualificationTimer !== null) clearTimeout(qualificationTimer);
+            qualificationTimer = null;
+            if (rafId !== null) cancelAnimationFrame(rafId);
             rafId = null;
-            targetEl.classList.remove('pressing');
+            targetEl.classList.remove('pressing', 'hold-active');
             if (holdOverlay) holdOverlay.style.display = 'none';
             if (holdFill) holdFill.style.width = '0%';
+            activePointerId = null;
         }
 
-        function startHold(e) {
-            if (e.target && e.target.closest('button, select, input')) return;
-            startTime = performance.now();
+        function onPointerDown(e) {
+            if (activePointerId !== null) return;
+            if (e.target && e.target.closest('button, select, input, .ayah-block')) return;
+            if (e.button !== undefined && e.button !== 0) return;
+            activePointerId = e.pointerId;
+            completed = false;
             targetEl.classList.add('pressing');
-            if (holdText) holdText.textContent = labelText;
-            if (holdOverlay) holdOverlay.style.display = 'flex';
+            // Отменяем выделение текста/контекстное действие только для жеста удержания.
+            if (e.cancelable) e.preventDefault();
 
-            function step(now) {
-                const pct = Math.min(100, ((now - startTime) / durationMs) * 100);
-                if (holdFill) holdFill.style.width = pct + '%';
-                if (pct >= 100) {
-                    cancelHold();
-                    onComplete();
-                    return;
+            qualificationTimer = setTimeout(() => {
+                if (activePointerId === null || completed) return;
+                targetEl.classList.add('hold-active');
+                if (holdText) holdText.textContent = labelText;
+                if (holdOverlay) holdOverlay.style.display = 'flex';
+                holdStartTime = performance.now();
+
+                function progress(now) {
+                    if (activePointerId === null || completed) return;
+                    const pct = Math.min(100, ((now - holdStartTime) / 3000) * 100);
+                    if (holdFill) holdFill.style.width = pct + '%';
+                    if (pct >= 100) {
+                        completed = true;
+                        clearHold();
+                        onComplete();
+                        return;
+                    }
+                    rafId = requestAnimationFrame(progress);
                 }
-                rafId = requestAnimationFrame(step);
-            }
-            rafId = requestAnimationFrame(step);
+                rafId = requestAnimationFrame(progress);
+            }, 2000);
         }
 
-        targetEl.addEventListener('touchstart', startHold, { passive: true });
-        targetEl.addEventListener('touchend', cancelHold);
-        targetEl.addEventListener('touchmove', cancelHold, { passive: true });
-        targetEl.addEventListener('mousedown', startHold);
-        targetEl.addEventListener('mouseup', cancelHold);
-        targetEl.addEventListener('mouseleave', cancelHold);
+        function onPointerEnd(e) {
+            if (activePointerId === null || (e.pointerId !== undefined && e.pointerId !== activePointerId)) return;
+            clearHold();
+        }
+
+        targetEl.addEventListener('pointerdown', onPointerDown);
+        targetEl.addEventListener('pointerup', onPointerEnd);
+        targetEl.addEventListener('pointercancel', onPointerEnd);
+        targetEl.addEventListener('pointerleave', onPointerEnd);
+        targetEl.addEventListener('contextmenu', e => {
+            if (activePointerId !== null) e.preventDefault();
+        });
+        // Синтетический click после короткого тапа не должен запускать действие обложки.
+        if (targetEl.id === 'mini-koran-book') {
+            targetEl.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); }, true);
+        }
     }
 
-    bindHoldAction(miniBook, 5000, 'Удерживайте 5 сек, чтобы открыть Коран...', openFullscreenBook);
-    bindHoldAction(fullscreenBook, 5000, 'Удерживайте 5 сек, чтобы закрыть книгу...', closeFullscreenBook);
+    bindHoldAction(miniBook, 'После 2 секунд начнётся отсчёт ещё 3 секунд для открытия...', openFullscreenBook);
+    // Закрытие удержанием доступно по верхней панели, чтобы не мешать чтению и выделению аятов.
+    bindHoldAction(fullscreenBook?.querySelector('.book-topbar'), 'После 2 секунд начнётся отсчёт ещё 3 секунд для закрытия...', closeFullscreenBook);
 
     document.getElementById('prev-surah-btn')?.addEventListener('click', () => {
         if (currentSurah > 1) loadAndRenderSurah(currentSurah - 1, 1);
@@ -947,6 +1055,24 @@
     document.getElementById('book-theme-btn')?.addEventListener('click', () => {
         fullscreenBook?.classList.toggle('night-page');
     });
+    function setBookLayoutMode(mode) {
+        bookLayoutMode = mode;
+        const scrollBox = document.getElementById('book-page-scroll');
+        const bismEl = document.getElementById('book-bismillah');
+        const btn = document.getElementById('book-layout-btn');
+        if (scrollBox) {
+            scrollBox.classList.toggle('book-paged', mode === 'paged');
+            scrollBox.scrollTop = 0;
+            scrollBox.scrollLeft = 0;
+        }
+        if (bismEl) bismEl.style.display = (mode === 'scroll' && currentSurah !== 1 && currentSurah !== 9) ? 'block' : 'none';
+        if (btn) btn.textContent = mode === 'paged' ? '📜 Лента' : '📖 Страницы';
+        loadAndRenderSurah(currentSurah, 1);
+    }
+    document.getElementById('book-layout-btn')?.addEventListener('click', () => {
+        setBookLayoutMode(bookLayoutMode === 'paged' ? 'scroll' : 'paged');
+    });
+
 
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
