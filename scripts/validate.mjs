@@ -22,6 +22,7 @@ if (!source.includes("if (loadedMaxSurah >= 114)") || source.includes("loadedMax
   throw new Error('Feed auto-read must stop at the end of the Quran instead of looping back to Al-Fatiha');
 }
 if (!source.includes("autoPageTurn('forward', true)")) throw new Error('Paged auto-read must use the shared page-turn handler');
+if (!source.includes('autoScrollRunId') || !source.includes('runId !== autoScrollRunId')) throw new Error('Auto-read must invalidate stale animation frames after pause or mode changes');
 if (!source.includes("miniBook?.addEventListener('click'")) throw new Error('Book cover must open on a normal click');
 if (!source.includes("finally {\n                turning = false;\n            }")) throw new Error('Feed page-turn lock must always be released');
 
