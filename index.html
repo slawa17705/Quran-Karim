@@ -832,7 +832,7 @@
         targetEl.addEventListener('mouseleave', cancelHold);
     }
 
-    miniBook?.addEventListener('click', openFullscreenBook);
+    bindHoldAction(miniBook, 5000, 'Удерживайте 5 сек, чтобы открыть Коран...', openFullscreenBook);
     bindHoldAction(fullscreenBook, 5000, 'Удерживайте 5 сек, чтобы закрыть книгу...', closeFullscreenBook);
 
     document.getElementById('prev-surah-btn')?.addEventListener('click', () => {
