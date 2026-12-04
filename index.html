@@ -210,15 +210,19 @@
     <div class="grid-cell" data-cell="4"></div>
 
     <div class="grid-cell center-cell" data-cell="5">
-        <div id="mini-koran-book" title="Удерживайте 1.5 сек, чтобы открыть Коран">
+        <div id="mini-koran-book" title="Удерживайте 1.5 сек, чтобы открыть Священный Коран">
             <div class="book-spine"></div>
             <div class="book-inner-frame">
-                <div class="book-ar-title">القرآن<br>الكريم</div>
-                <div class="book-ru-title">Коран</div>
-                <div id="mini-bookmark-tag">1. Аль-Фатиха</div>
+                <div style="font-size:11px;color:#fbbf24;opacity:0.85;">۞</div>
+                <div style="border:1.5px solid #fbbf24;border-radius:50%;padding:10px 8px;background:radial-gradient(circle, rgba(251,191,36,0.18) 0%, transparent 75%);box-shadow:0 0 12px rgba(251,191,36,0.35);">
+                    <div class="book-ar-title">القرآن<br>الكريم</div>
+                </div>
+                <div class="book-ru-title" style="margin-top:4px;font-size:9px;letter-spacing:1.1px;color:#fde68a;">Священный<br>Коран</div>
+                <div id="mini-bookmark-tag" style="display:none;"></div>
             </div>
         </div>
     </div>
+
 
     <div class="grid-cell" data-cell="6"></div>
     <div class="grid-cell" data-cell="7"></div>
@@ -329,8 +333,14 @@
         const tagEl = document.getElementById('mini-bookmark-tag');
         if (!tagEl) return;
         const saved = getSavedPlace();
-        tagEl.textContent = saved ? (saved.surahNum + ':' + saved.ayahNum + ' • ' + saved.savedAt) : '1. Аль-Фатиха';
+        if (saved) {
+            tagEl.style.display = 'block';
+            tagEl.textContent = '🔖 ' + saved.surahNum + ':' + saved.ayahNum + ' (' + saved.savedAt + ')';
+        } else {
+            tagEl.style.display = 'none';
+        }
     }
+
     updateMiniCoverLabel();
 
     const quickSelect = document.getElementById('surah-quick-select');
