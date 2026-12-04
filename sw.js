@@ -1,4 +1,4 @@
-const CACHE_NAME = 'koran-osmanov-v2';
+const CACHE_NAME = 'koran-osmanov-v3';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
