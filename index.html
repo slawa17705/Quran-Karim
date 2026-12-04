@@ -749,31 +749,15 @@
         if (!scrollBox) return;
         const ayahs = scrollBox.querySelectorAll('.ayah-block[data-surah]');
         let activeSurah = currentSurah;
+        let activeAyah = 1;
+        const markerY = scrollBox.getBoundingClientRect().top + 115;
 
-        if (bookLayoutMode === 'paged') {
-            const markerX = scrollBox.getBoundingClientRect().left + 36;
-            for (const ayah of ayahs) {
-                const rects = ayah.getClientRects();
-                let visibleAtMarker = false;
-                for (const rect of rects) {
-                    if (rect.left <= markerX && rect.right >= markerX) {
-                        visibleAtMarker = true;
-                        break;
-                    }
-                }
-                if (visibleAtMarker) {
-                    activeSurah = Number(ayah.dataset.surah) || activeSurah;
-                    break;
-                }
-            }
-        } else {
-            const markerY = scrollBox.getBoundingClientRect().top + 115;
-            for (const ayah of ayahs) {
-                if (ayah.getBoundingClientRect().top <= markerY) {
-                    activeSurah = Number(ayah.dataset.surah) || activeSurah;
-                } else {
-                    break;
-                }
+        for (const ayah of ayahs) {
+            if (ayah.getBoundingClientRect().top <= markerY) {
+                activeSurah = Number(ayah.dataset.surah) || activeSurah;
+                activeAyah = Number(ayah.dataset.ayah) || activeAyah;
+            } else {
+                break;
             }
         }
 
@@ -782,6 +766,10 @@
             const titleEl = document.getElementById('book-surah-title');
             if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
             if (quickSelect) quickSelect.value = String(currentSurah);
+        }
+        if (bookLayoutMode === 'paged') {
+            const subEl = document.getElementById('book-surah-sub');
+            if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(activeSurah, activeAyah) + ' • Страница ' + currentMushafPage + ' из 604';
         }
     }
 
