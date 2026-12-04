@@ -422,59 +422,69 @@
         } catch (e) {}
     }
 
+    const inFlightSurahs = new Map();
+
     async function fetchSurahWithFallback(surahNum) {
         const cached = await getCachedSurah(surahNum);
         if (cached && cached.length) return cached;
 
-        const sources = new Array(
-            {
-                ar: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + surahNum + '.json',
-                ru: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + surahNum + '.json'
-            },
-            {
-                ar: 'https:' + '//' + 'raw.' + 'githubusercontent.com' + '/fawazahmed0/quran-api/1/editions/ara-quranuthmani/' + surahNum + '.json',
-                ru: 'https:' + '//' + 'raw.' + 'githubusercontent.com' + '/fawazahmed0/quran-api/1/editions/rus-magomednuriosman/' + surahNum + '.json'
-            },
-            {
-                ar: 'https:' + '//' + 'api.' + 'alquran.cloud' + '/v1/surah/' + surahNum + '/quran-uthmani',
-                ru: 'https:' + '//' + 'api.' + 'alquran.cloud' + '/v1/surah/' + surahNum + '/ru.osmanov',
-                isAlquranCloud: true
-            }
-        );
-
-
-        for (const src of sources) {
-            try {
-                const [arRes, ruRes] = await Promise.all([fetch(src.ar), fetch(src.ru)]);
-                if (!arRes.ok || !ruRes.ok) continue;
-                const arJson = await arRes.json();
-                const ruJson = await ruRes.json();
-                const arList = src.isAlquranCloud ? (arJson?.data?.ayahs || []) : (arJson?.chapter || []);
-                const ruList = src.isAlquranCloud ? (ruJson?.data?.ayahs || []) : (ruJson?.chapter || []);
-
-                if (arList.length && ruList.length) {
-                    const parsed = arList.map((item, idx) => {
-                        const rawRu = String(ruList.at(idx)?.text || '').trim();
-                        const notes = new Array();
-                        const cleanRu = rawRu.replace(/\[([^\]]+)\]/g, (_, n) => {
-                            notes.push(n.trim());
-                            return '';
-                        }).replace(/\s{2,}/g, ' ').trim();
-                                              return {
-                            num: item.verse || item.numberInSurah || (idx + 1),
-
-                            ar: item.text,
-                            ru: cleanRu || rawRu,
-                            note: notes.join(' • ')
-                        };
-                    });
-                    putCachedSurah(surahNum, parsed);
-                    return parsed;
-                }
-            } catch (e) {}
+        if (inFlightSurahs.has(surahNum)) {
+            return inFlightSurahs.get(surahNum);
         }
-        return null;
+
+        const promise = (async () => {
+            const sources = [
+                {
+                    ar: 'https://alquran.cloud' + surahNum + '/quran-uthmani',
+                    ru: 'https://alquran.cloud' + surahNum + '/ru.osmanov',
+                    isAlquranCloud: true
+                },
+                {
+                    ar: 'https://jsdelivr.net' + surahNum + '.json',
+                    ru: 'https://jsdelivr.net' + surahNum + '.json'
+                }
+            ];
+
+            for (const src of sources) {
+                try {
+                    const [arRes, ruRes] = await Promise.all([fetch(src.ar), fetch(src.ru)]);
+                    if (!arRes.ok || !ruRes.ok) continue;
+                    const arJson = await arRes.json();
+                    const ruJson = await ruRes.json();
+                    const arList = src.isAlquranCloud ? (arJson?.data?.ayahs || []) : (arJson?.chapter || []);
+                    const ruList = src.isAlquranCloud ? (ruJson?.data?.ayahs || []) : (ruJson?.chapter || []);
+
+                    if (arList.length && ruList.length) {
+                        const parsed = arList.map((item, idx) => {
+                            const rawRu = String(ruList.at(idx)?.text || '').trim();
+                            const notes = [];
+                            const cleanRu = rawRu.replace(/\[([^\]]+)\]/g, (_, n) => {
+                                notes.push(n.trim());
+                                return '';
+                            }).replace(/\s{2,}/g, ' ').trim();
+                            return {
+                                num: item.verse || item.numberInSurah || (idx + 1),
+                                ar: item.text,
+                                ru: cleanRu || rawRu,
+                                note: notes.join(' • ')
+                            };
+                        });
+                        putCachedSurah(surahNum, parsed);
+                        return parsed;
+                    }
+                } catch (e) {}
+            }
+            return null;
+        })();
+
+        inFlightSurahs.set(surahNum, promise);
+        try {
+            return await promise;
+        } finally {
+            inFlightSurahs.delete(surahNum);
+        }
     }
+
 
     function esc(s) {
         return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
