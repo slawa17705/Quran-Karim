@@ -1262,6 +1262,10 @@
             if (!source) return Promise.resolve();
             const sheet = source.cloneNode(true);
             sheet.classList.add('page-turn-sheet', direction === 'forward' ? 'page-turn-forward' : 'page-turn-backward');
+            if (source === scrollBox) {
+                sheet.scrollTop = scrollBox.scrollTop;
+                sheet.scrollLeft = scrollBox.scrollLeft;
+            }
             sheet.setAttribute('aria-hidden', 'true');
             sheet.querySelectorAll('button, select, input').forEach(el => el.tabIndex = -1);
             scrollBox.appendChild(sheet);
