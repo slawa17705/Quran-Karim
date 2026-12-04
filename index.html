@@ -716,7 +716,12 @@
             inner.style.transform = 'none';
             const available = Math.max(0, line.clientWidth - 12);
             const natural = inner.scrollWidth;
-            if (natural > available && available > 0) inner.style.transform = 'scaleX(' + Math.max(.58, available / natural) + ')';
+            if (natural > available && available > 0) {
+                const baseFontSize = parseFloat(getComputedStyle(inner).fontSize) || 24;
+                inner.style.fontSize = Math.max(12, baseFontSize * available / natural) + 'px';
+                const adjustedWidth = inner.scrollWidth;
+                if (adjustedWidth > available) inner.style.transform = 'scaleX(' + Math.max(.82, available / adjustedWidth) + ')';
+            }
         });
 
         if (!container.dataset.mushafTapBound) {
