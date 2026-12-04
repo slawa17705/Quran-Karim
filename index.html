@@ -313,6 +313,134 @@
         #book-page-scroll.book-paged::-webkit-scrollbar { display: none; }
         #book-page-scroll.book-paged { scrollbar-width: none; }
 
+        /* Фиксированная страница мусхафа вместо CSS-колонок и вертикальной ленты. */
+        #book-page-scroll.book-paged {
+            overflow: hidden !important;
+            touch-action: pan-y;
+            padding: 14px 12px 20px !important;
+            perspective: 2200px;
+            background: radial-gradient(ellipse at center, #07523b 0%, #043a2b 68%, #02271d 100%) !important;
+            border: 0;
+        }
+        #book-page-scroll.book-paged #book-ayahs-container.mushaf-pages-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            min-height: 100%;
+            display: block;
+            direction: rtl;
+        }
+        .mushaf-page {
+            display: none;
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 860px;
+            margin: 0 auto;
+            padding: 22px 20px 14px;
+            overflow: hidden;
+            direction: rtl;
+            color: #f9e7a5;
+            background:
+              radial-gradient(ellipse at 50% 40%, rgba(12,104,72,.96), rgba(3,53,39,.99) 76%),
+              #043b2b;
+            border: 2px solid rgba(218,177,76,.9);
+            outline: 1px solid rgba(255,226,145,.35);
+            outline-offset: -8px;
+            box-shadow: inset 0 0 34px rgba(0,0,0,.24), 0 10px 28px rgba(0,0,0,.45);
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+        }
+        .mushaf-page.active { display: flex; flex-direction: column; }
+        .mushaf-page::before, .mushaf-page::after {
+            content: "۞";
+            position: absolute;
+            color: rgba(232,194,103,.82);
+            font-family: 'Amiri',serif;
+            font-size: 19px;
+            top: 5px;
+        }
+        .mushaf-page::before { right: 12px; }
+        .mushaf-page::after { left: 12px; }
+        .mushaf-page-content {
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+            padding: 12px 8px 8px;
+            border-top: 1px solid rgba(232,194,103,.38);
+            border-bottom: 1px solid rgba(232,194,103,.38);
+        }
+        .mushaf-page .ayah-block {
+            padding: 8px 9px;
+            margin-bottom: 7px;
+            border-radius: 8px;
+            background: rgba(3,48,35,.56) !important;
+            border: 1px solid rgba(221,185,101,.36) !important;
+            box-shadow: none;
+        }
+        .mushaf-page .ayah-meta-row { font-size: 10px; margin-bottom: 4px; }
+        .mushaf-page .ayah-ar-text {
+            font-size: clamp(22px, 3.2vw, 30px);
+            line-height: 1.65;
+            margin-bottom: 4px;
+            color: #ffe6a0 !important;
+        }
+        .mushaf-page .ayah-ru-text { font-size: clamp(12px, 1.65vw, 15px); line-height: 1.42; }
+        .mushaf-page .ayah-note-text { font-size: 11px; margin-top: 5px; padding: 5px 7px; }
+        .mushaf-page .bismillah-header {
+            font-size: clamp(24px, 4vw, 34px);
+            padding: 5px 0 9px;
+            margin-bottom: 8px;
+            border: 0;
+        }
+        .mushaf-page .surah-divider { margin: 8px 0 !important; padding: 6px !important; }
+        .mushaf-page-footer {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 18px;
+            flex: 0 0 25px;
+            color: #e7c36e;
+            font-family: 'Amiri',serif;
+            font-size: 14px;
+        }
+        .mushaf-counter { color: #f5d98b; font-size: 11px; white-space: nowrap; }
+        .mushaf-turn-sheet {
+            display: flex !important;
+            position: absolute !important;
+            z-index: 30 !important;
+            inset: 14px 12px 20px !important;
+            width: auto !important;
+            height: auto !important;
+            max-width: 860px !important;
+            margin: 0 auto !important;
+            pointer-events: none !important;
+            transform-style: preserve-3d;
+            backface-visibility: hidden;
+        }
+        .mushaf-turn-forward { transform-origin: right center; animation: mushafFlipForward .72s cubic-bezier(.42,.05,.22,1) forwards; }
+        .mushaf-turn-backward { transform-origin: left center; animation: mushafFlipBackward .72s cubic-bezier(.42,.05,.22,1) forwards; }
+        @keyframes mushafFlipForward {
+            0% { transform: rotateY(0); filter: brightness(1); box-shadow: 0 0 0 rgba(0,0,0,0); }
+            48% { filter: brightness(.62); box-shadow: -28px 0 38px rgba(0,0,0,.55); }
+            100% { transform: rotateY(-178deg); filter: brightness(.86); box-shadow: -4px 0 18px rgba(0,0,0,.25); }
+        }
+        @keyframes mushafFlipBackward {
+            0% { transform: rotateY(0); filter: brightness(1); }
+            48% { filter: brightness(.62); box-shadow: 28px 0 38px rgba(0,0,0,.55); }
+            100% { transform: rotateY(178deg); filter: brightness(.86); }
+        }
+        @media (max-width: 520px) {
+            .mushaf-page { padding: 18px 13px 10px; }
+            .mushaf-page-content { padding: 9px 5px; }
+            .mushaf-page .ayah-ar-text { font-size: clamp(21px, 6vw, 27px); }
+            .mushaf-page .ayah-ru-text { font-size: 12px; }
+            .mushaf-page .ayah-block { padding: 6px 7px; margin-bottom: 5px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .mushaf-turn-forward, .mushaf-turn-backward { animation-duration: .01ms; }
+        }
+
     </style>
 
 </head>
@@ -355,7 +483,8 @@
             <button type="button" id="book-font-dec" class="bar-btn">A−</button>
             <button type="button" id="book-font-inc" class="bar-btn">A+</button>
             <button type="button" id="book-theme-btn" class="bar-btn">🌙</button>
-            <button type="button" id="book-layout-btn" class="bar-btn">📖 Страницы</button>
+            <button type="button" id="book-layout-btn" class="bar-btn">📖 Мусхаф</button>
+            <span id="mushaf-page-counter" class="mushaf-counter" aria-live="polite"></span>
         </div>
     </div>
 
@@ -433,6 +562,9 @@
     let autoScrollOn = false;
     let autoScrollTimer = null;
     let bookLayoutMode = 'scroll';
+    let mushafPages = [];
+    let mushafPageIndex = 0;
+    let mushafTurning = false;
 
     function getSavedPlace() {
         try { return JSON.parse(localStorage.getItem(BOOKMARK_KEY) || 'null'); } catch (e) { return null; }
@@ -638,6 +770,83 @@
         });
     }
 
+    // Настоящая постраничная раскладка: каждый аят помещается в измеренную страницу,
+    // а не распределяется браузером по CSS-колонкам.
+    function paginateMushaf(targetAyah = 1) {
+        const scrollBox = document.getElementById('book-page-scroll');
+        const container = document.getElementById('book-ayahs-container');
+        if (!scrollBox || !container) return;
+
+        const sourceNodes = Array.from(container.childNodes).filter(node =>
+            node.nodeType === Node.ELEMENT_NODE || (node.textContent || '').trim()
+        );
+        container.innerHTML = '';
+        container.classList.add('mushaf-pages-container');
+
+        const pageWidth = Math.max(220, scrollBox.clientWidth - 34);
+        const pageHeight = Math.max(300, scrollBox.clientHeight - 34);
+        const measurePage = document.createElement('section');
+        measurePage.className = 'mushaf-page';
+        measurePage.style.cssText = 'position:absolute;left:-100000px;top:0;display:block;width:' + pageWidth + 'px;height:' + pageHeight + 'px;visibility:hidden;';
+        const measureContent = document.createElement('div');
+        measureContent.className = 'mushaf-page-content';
+        measurePage.appendChild(measureContent);
+        container.appendChild(measurePage);
+
+        const groups = [];
+        let group = [];
+        const contentHeight = pageHeight - 54;
+        measureContent.style.height = contentHeight + 'px';
+
+        sourceNodes.forEach(node => {
+            measureContent.appendChild(node);
+            if (measureContent.scrollHeight > contentHeight && group.length > 0) {
+                measureContent.removeChild(node);
+                groups.push(group);
+                group = [];
+                measureContent.innerHTML = '';
+                measureContent.appendChild(node);
+            }
+            group.push(node);
+        });
+        if (group.length) groups.push(group);
+        measurePage.remove();
+
+        mushafPages = [];
+        groups.forEach((nodes, index) => {
+            const page = document.createElement('section');
+            page.className = 'mushaf-page';
+            page.dataset.pageIndex = String(index);
+            const content = document.createElement('div');
+            content.className = 'mushaf-page-content';
+            nodes.forEach(node => content.appendChild(node));
+            const footer = document.createElement('div');
+            footer.className = 'mushaf-page-footer';
+            footer.innerHTML = '<span>۞</span><span>' + (index + 1) + '</span><span>۞</span>';
+            page.append(content, footer);
+            container.appendChild(page);
+            mushafPages.push(page);
+        });
+
+        const target = container.querySelector('#page-ayah-' + currentSurah + '-' + targetAyah);
+        mushafPageIndex = target
+            ? Math.max(0, mushafPages.findIndex(page => page.contains(target)))
+            : 0;
+        showMushafPage(mushafPageIndex);
+    }
+
+    function showMushafPage(index) {
+        if (!mushafPages.length) return;
+        mushafPageIndex = Math.max(0, Math.min(index, mushafPages.length - 1));
+        mushafPages.forEach((page, i) => page.classList.toggle('active', i === mushafPageIndex));
+        const counter = document.getElementById('mushaf-page-counter');
+        if (counter) counter.textContent = (mushafPageIndex + 1) + ' / ' + mushafPages.length;
+        const scrollBox = document.getElementById('book-page-scroll');
+        if (scrollBox) { scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0; }
+        syncSurahTitleWithReadingPosition();
+    }
+
+
     function syncSurahTitleWithReadingPosition() {
         const scrollBox = document.getElementById('book-page-scroll');
         if (!scrollBox) return;
@@ -741,16 +950,15 @@
         container.innerHTML = pageBismillah + buildSurahHtmlBlock(currentSurah, ayahs, false);
         bindAyahClickHandlers(container);
 
-        if (targetAyah > 1) {
+        if (bookLayoutMode === 'paged') {
+            requestAnimationFrame(() => paginateMushaf(targetAyah));
+        } else if (targetAyah > 1) {
             setTimeout(() => {
                 const el = document.getElementById('page-ayah-' + currentSurah + '-' + targetAyah);
-                if (el && bookLayoutMode === 'paged') {
-                    const pageWidth = scrollBox.clientWidth || window.innerWidth;
-                    scrollBox.scrollLeft = Math.floor(el.offsetLeft / pageWidth) * pageWidth;
-                } else if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }, 90);
         }
-        await appendNextSurahIfNeeded();
+        if (bookLayoutMode !== 'paged') await appendNextSurahIfNeeded();
         return true;
     }
 
@@ -838,125 +1046,79 @@
     (function initMobileBookSwipes() {
         const scrollBox = document.getElementById('book-page-scroll');
         if (!scrollBox) return;
-        let touchStartX = 0;
-        let touchStartY = 0;
-        let turning = false;
+        let startX = 0;
+        let startY = 0;
 
-        function animatePageTurn(direction) {
-            const sheet = scrollBox.cloneNode(true);
-            sheet.classList.remove('page-turn-sheet', 'page-turn-forward', 'page-turn-backward');
-            sheet.classList.add('page-turn-sheet', direction === 'forward' ? 'page-turn-forward' : 'page-turn-backward');
-            sheet.setAttribute('aria-hidden', 'true');
-            sheet.scrollTop = scrollBox.scrollTop;
-            sheet.scrollLeft = scrollBox.scrollLeft;
-            sheet.querySelectorAll('button, select, input').forEach(el => el.tabIndex = -1);
-            scrollBox.appendChild(sheet);
-            sheet.addEventListener('animationend', () => sheet.remove(), { once: true });
-            setTimeout(() => sheet.remove(), 700);
+        function animateLeaf(direction, oldPage) {
+            if (!oldPage) return;
+            const leaf = oldPage.cloneNode(true);
+            leaf.classList.remove('active');
+            leaf.classList.add('mushaf-turn-sheet', direction === 'forward' ? 'mushaf-turn-forward' : 'mushaf-turn-backward');
+            leaf.setAttribute('aria-hidden', 'true');
+            leaf.querySelectorAll('button,select,input').forEach(el => el.tabIndex = -1);
+            scrollBox.appendChild(leaf);
+            const finish = () => leaf.remove();
+            leaf.addEventListener('animationend', finish, { once: true });
+            setTimeout(finish, 900);
         }
 
-        async function turnPagedPage(direction) {
-            if (turning) return;
-            turning = true;
+        async function turnMushafPage(direction) {
+            if (bookLayoutMode !== 'paged' || mushafTurning) return;
+            mushafTurning = true;
             stopAutoScroll();
-            const width = scrollBox.clientWidth || window.innerWidth;
-            const currentLeft = scrollBox.scrollLeft;
-            const maxLeft = Math.max(0, scrollBox.scrollWidth - width);
 
-            if (direction === 'forward' && currentLeft >= maxLeft - 12) {
-                const before = loadedMaxSurah;
-                await appendNextSurahIfNeeded();
-                if (loadedMaxSurah === before && loadedMaxSurah < 114) {
-                    const next = loadedMaxSurah + 1;
-                    const nextAyahs = await fetchSurahWithFallback(next);
-                    if (nextAyahs) {
-                        loadedMaxSurah = next;
-                        const container = document.getElementById('book-ayahs-container');
-                        container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
-                        bindAyahClickHandlers(container);
-                    }
+            const oldPage = mushafPages[mushafPageIndex];
+            let nextIndex = mushafPageIndex + (direction === 'forward' ? 1 : -1);
+
+            if (nextIndex >= mushafPages.length && direction === 'forward') {
+                if (currentSurah < 114) {
+                    const ok = await loadAndRenderSurah(currentSurah + 1, 1);
+                    if (ok) nextIndex = 0;
+                } else {
+                    nextIndex = mushafPages.length - 1;
+                }
+            } else if (nextIndex < 0 && direction === 'backward') {
+                if (currentSurah > 1) {
+                    const previousSurah = currentSurah - 1;
+                    const ok = await loadAndRenderSurah(previousSurah, 1);
+                    if (ok) nextIndex = mushafPages.length - 1;
+                } else {
+                    nextIndex = 0;
                 }
             }
 
-            const newMax = Math.max(0, scrollBox.scrollWidth - width);
-            let target = currentLeft;
-            if (direction === 'forward') target = Math.min(newMax, currentLeft + width);
-            else if (currentLeft > 8) target = Math.max(0, currentLeft - width);
-            else if (currentSurah > 1) {
-                const previous = currentSurah - 1;
-                const ok = await loadAndRenderSurah(previous, 1);
-                if (ok) target = Math.max(0, scrollBox.scrollWidth - width);
-            }
-
-            if (target !== currentLeft || (direction === 'backward' && currentSurah > 1 && currentLeft <= 8)) {
-                animatePageTurn(direction);
-                scrollBox.scrollLeft = target;
+            if (nextIndex !== mushafPageIndex && mushafPages[nextIndex]) {
+                mushafPages.forEach((page, i) => page.classList.toggle('active', i === nextIndex));
+                const counter = document.getElementById('mushaf-page-counter');
+                if (counter) counter.textContent = (nextIndex + 1) + ' / ' + mushafPages.length;
+                animateLeaf(direction, oldPage);
+                mushafPageIndex = nextIndex;
                 syncSurahTitleWithReadingPosition();
             }
-            turning = false;
+            mushafTurning = false;
         }
 
-        async function turnScrollPage(direction) {
-            if (turning) return;
-            turning = true;
-            stopAutoScroll();
-            const pageHeight = Math.max(240, scrollBox.clientHeight - 24);
-            const currentTop = scrollBox.scrollTop;
-            const maxTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-
-            if (direction === 'forward' && currentTop >= maxTop - 8) {
-                const before = loadedMaxSurah;
-                await appendNextSurahIfNeeded();
-                if (loadedMaxSurah === before && loadedMaxSurah < 114) {
-                    const next = loadedMaxSurah + 1;
-                    const nextAyahs = await fetchSurahWithFallback(next);
-                    if (nextAyahs) {
-                        loadedMaxSurah = next;
-                        const container = document.getElementById('book-ayahs-container');
-                        container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
-                        bindAyahClickHandlers(container);
-                    }
-                }
-            }
-
-            const updatedMax = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-            let targetTop = currentTop;
-            if (direction === 'forward') targetTop = Math.min(updatedMax, currentTop + pageHeight);
-            else if (currentTop > 8) targetTop = Math.max(0, currentTop - pageHeight);
-            else if (currentSurah > 1) {
-                await loadAndRenderSurah(currentSurah - 1, 1);
-                targetTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-            }
-
-            if (targetTop !== currentTop || (direction === 'backward' && currentTop <= 8 && currentSurah > 1)) {
-                animatePageTurn(direction);
-                scrollBox.scrollTop = targetTop;
-                syncSurahTitleWithReadingPosition();
-            }
-            turning = false;
-        }
-
-        async function turnPage(direction) {
-            if (bookLayoutMode === 'paged') await turnPagedPage(direction);
-            else await turnScrollPage(direction);
-        }
-
-        scrollBox.addEventListener('touchstart', (e) => {
-            if (!e.touches || e.touches.length !== 1) return;
-            const t = e.touches.item(0);
-            touchStartX = t.clientX;
-            touchStartY = t.clientY;
+        scrollBox.addEventListener('touchstart', event => {
+            if (bookLayoutMode !== 'paged' || !event.touches || event.touches.length !== 1) return;
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
         }, { passive: true });
 
-        scrollBox.addEventListener('touchend', (e) => {
-            if (!e.changedTouches || e.changedTouches.length !== 1) return;
-            const t = e.changedTouches.item(0);
-            const dx = t.clientX - touchStartX;
-            const dy = Math.abs(t.clientY - touchStartY);
-            if (Math.abs(dx) > 75 && dy < 65) turnPage(dx < 0 ? 'forward' : 'backward');
+        scrollBox.addEventListener('touchend', event => {
+            if (bookLayoutMode !== 'paged' || !event.changedTouches || event.changedTouches.length !== 1) return;
+            const dx = event.changedTouches[0].clientX - startX;
+            const dy = Math.abs(event.changedTouches[0].clientY - startY);
+            if (Math.abs(dx) > 48 && dy < 70) turnMushafPage(dx < 0 ? 'forward' : 'backward');
         }, { passive: true });
+
+        scrollBox.addEventListener('click', event => {
+            if (bookLayoutMode !== 'paged' || event.target.closest('.ayah-block,button,select')) return;
+            const rect = scrollBox.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            if (x > rect.width * .72) turnMushafPage('forward');
+            else if (x < rect.width * .28) turnMushafPage('backward');
+        });
     })();
-
 
     const miniBook = document.getElementById('mini-koran-book');
     const fullscreenBook = document.getElementById('book-fullscreen');
@@ -1107,7 +1269,11 @@
             scrollBox.scrollLeft = 0;
         }
         if (bismEl) bismEl.style.display = (mode === 'scroll' && currentSurah !== 1 && currentSurah !== 9) ? 'block' : 'none';
-        if (btn) btn.textContent = mode === 'paged' ? '📜 Лента' : '📖 Страницы';
+        if (btn) btn.textContent = mode === 'paged' ? '📜 Лента' : '📖 Мусхаф';
+        const autoBtn = document.getElementById('auto-scroll-btn');
+        const speedSelect = document.getElementById('auto-scroll-speed');
+        if (autoBtn) autoBtn.style.display = mode === 'paged' ? 'none' : '';
+        if (speedSelect) speedSelect.style.display = mode === 'paged' ? 'none' : '';
         loadAndRenderSurah(currentSurah, 1);
     }
     document.getElementById('book-layout-btn')?.addEventListener('click', () => {
