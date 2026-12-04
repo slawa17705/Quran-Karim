@@ -584,8 +584,11 @@
         loadAndRenderSurah(saved.surahNum, saved.ayahNum);
     });
 
+    let isLoadingNextAuto = false;
+
     function stopAutoScroll() {
         autoScrollOn = false;
+        isLoadingNextAuto = false;
         if (autoScrollTimer) {
             cancelAnimationFrame(autoScrollTimer);
             autoScrollTimer = null;
@@ -600,33 +603,96 @@
     function startAutoScroll() {
         if (autoScrollOn) return;
         autoScrollOn = true;
+        isLoadingNextAuto = false;
         let scrollAcc = 0;
+
         const btn = document.getElementById('auto-scroll-btn');
         const scrollBox = document.getElementById('book-page-scroll');
         if (btn) {
             btn.classList.add('active');
             btn.textContent = '⏸ Пауза';
         }
-        appendNextSurahIfNeeded();
 
-        function tick() {
-            if (!autoScrollOn || !scrollBox) { stopAutoScroll(); return; }
-            const spd = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
-            scrollAcc += spd;
-            if (scrollAcc >= 1) {
-                const px = Math.floor(scrollAcc);
-                scrollBox.scrollTop += px;
-                scrollAcc -= px;
-            }
-            appendNextSurahIfNeeded();
-            if (loadedMaxSurah >= 114 && scrollBox.scrollTop + scrollBox.clientHeight >= scrollBox.scrollHeight - 6) {
+        async function tick() {
+            if (!autoScrollOn || !scrollBox) {
                 stopAutoScroll();
                 return;
             }
-            autoScrollTimer = requestAnimationFrame(tick);
+
+            if (!isLoadingNextAuto) {
+                const spd = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
+                scrollAcc += spd;
+
+                // Шаг от 2px гарантирует сдвиг на экранах с дробным DPR (Honor, iPhone)
+                if (scrollAcc >= 2) {
+                    const stepPx = Math.floor(scrollAcc);
+                    const prevTop = scrollBox.scrollTop;
+                    scrollBox.scrollTop = prevTop + stepPx;
+                    scrollAcc -= stepPx;
+                }
+
+                const maxScroll = scrollBox.scrollHeight - scrollBox.clientHeight;
+                if (maxScroll > 0 && scrollBox.scrollTop >= maxScroll - 6) {
+                    if (currentSurah < 114) {
+                        isLoadingNextAuto = true;
+                        scrollAcc = 0;
+                        await loadAndRenderSurah(currentSurah + 1, 1, true);
+                        scrollBox.scrollTop = 0;
+                        // Пауза 600 мс перед стартом прокрутки новой суры, чтобы успела отрисоваться
+                        await new Promise(r => setTimeout(r, 600));
+                        isLoadingNextAuto = false;
+                    } else {
+                        stopAutoScroll();
+                        return;
+                    }
+                }
+            }
+
+            if (autoScrollOn) {
+                autoScrollTimer = requestAnimationFrame(tick);
+            }
         }
+
         autoScrollTimer = requestAnimationFrame(tick);
     }
+
+    document.getElementById('auto-scroll-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (autoScrollOn) stopAutoScroll();
+        else startAutoScroll();
+    });
+
+    // Свайпы на телефоне: перелистывание сур свайпом влево/вправо без сброса автопрокрутки от случайного касания
+    (function initMobileBookSwipes() {
+        const scrollBox = document.getElementById('book-page-scroll');
+        if (!scrollBox) return;
+        let touchStartX = 0;
+        let touchStartY = 0;
+
+        scrollBox.addEventListener('touchstart', (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            const t = e.touches.item(0);
+            touchStartX = t.clientX;
+            touchStartY = t.clientY;
+        }, { passive: true });
+
+        scrollBox.addEventListener('touchend', (e) => {
+            if (!e.changedTouches || e.changedTouches.length !== 1) return;
+            const t = e.changedTouches.item(0);
+            const dx = t.clientX - touchStartX;
+            const dy = Math.abs(t.clientY - touchStartY);
+            if (Math.abs(dx) > 75 && dy < 55) {
+                if (dx < 0 && currentSurah < 114) {
+                    loadAndRenderSurah(currentSurah + 1, 1);
+                } else if (dx > 0 && currentSurah > 1) {
+                    loadAndRenderSurah(currentSurah - 1, 1);
+                }
+            }
+        }, { passive: true });
+    })();
+
+
+
 
 
     document.getElementById('auto-scroll-btn')?.addEventListener('click', () => {
