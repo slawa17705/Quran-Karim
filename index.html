@@ -332,13 +332,13 @@
             transform-origin: center center;
         }
         .mushaf-line-heading .mushaf-line-inner {
-            font-family: 'Amiri', serif;
+            font-family: 'QPCSurahs', serif;
             font-size: clamp(17px, 2.5vw, 25px);
             color: #fbbf24; font-weight: 700;
             padding: 2px 20px; border-bottom: 1px solid rgba(251,191,36,.38);
         }
         .mushaf-line-basmala .mushaf-line-inner {
-            font-family: 'Amiri', serif;
+            font-family: 'QPC2Basmala', serif;
             font-size: clamp(20px, 3vw, 29px);
             color: #fcd34d; text-shadow: 0 0 12px rgba(251,191,36,.3);
         }
@@ -651,6 +651,14 @@
 
         const savedPlace = getSavedPlace();
         const qpcFontFamily = 'QPCPage' + page;
+        if (!document.getElementById('qpc-shared-fonts')) {
+            const sharedFonts = document.createElement('style');
+            sharedFonts.id = 'qpc-shared-fonts';
+            sharedFonts.textContent =
+                '@font-face{font-family:"QPC2Basmala";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/QPC2/QPC2BSML.ttf") format("truetype");font-display:block}' +
+                '@font-face{font-family:"QPCSurahs";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/Surahs.ttf") format("truetype");font-display:block}';
+            document.head.appendChild(sharedFonts);
+        }
         if (!document.getElementById('qpc-font-' + page)) {
             const fontStyle = document.createElement('style');
             fontStyle.id = 'qpc-font-' + page;
@@ -660,10 +668,10 @@
         container.style.setProperty('--mushaf-page-font', '"' + qpcFontFamily + '"');
         const linesHtml = pageData.lines.map((line) => {
             if (line.type === 'surah-header') {
-                return '<div class="mushaf-line mushaf-line-heading"><div class="mushaf-line-inner">' + esc(line.text) + '</div></div>';
+                return '<div class="mushaf-line mushaf-line-heading"><div class="mushaf-line-inner">' + esc(line.surah || '') + '</div></div>';
             }
             if (line.type === 'basmala') {
-                return '<div class="mushaf-line mushaf-line-basmala"><div class="mushaf-line-inner">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div></div>';
+                return '<div class="mushaf-line mushaf-line-basmala"><div class="mushaf-line-inner">' + esc(line.qpcV2 || '') + '</div></div>';
             }
             const groups = [];
             for (const word of (line.words || [])) {
@@ -708,7 +716,10 @@
         container.style.setProperty('--mushaf-line-count', String(pageData.lines.length));
         container.innerHTML = linesHtml + '<div class="mushaf-verse-data" aria-hidden="true">' + hiddenAyahData + '</div>';
         bindAyahClickHandlers(container);
-        try { await document.fonts.load('24px "' + qpcFontFamily + '"'); } catch (fontError) { console.warn('Не удалось загрузить шрифт страницы QPC2:', page, fontError); }
+        const fontLoads = [document.fonts.load('24px "' + qpcFontFamily + '"')];
+        if (pageData.lines.some((line) => line.type === 'basmala')) fontLoads.push(document.fonts.load('24px "QPC2Basmala"'));
+        if (pageData.lines.some((line) => line.type === 'surah-header')) fontLoads.push(document.fonts.load('24px "QPCSurahs"'));
+        try { await Promise.all(fontLoads); } catch (fontError) { console.warn('Не удалось загрузить один из шрифтов QPC2:', page, fontError); }
         if (renderRequest !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
         container.querySelectorAll('.mushaf-line:not(.mushaf-line-heading):not(.mushaf-line-basmala)').forEach((line) => {
             const inner = line.querySelector('.mushaf-line-inner');
