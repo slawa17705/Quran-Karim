@@ -198,6 +198,48 @@
             .bar-btn { height: 32px; font-size: 12px; }
             .book-page-scroll { padding: 10px 18px 58px; }
         }
+
+           /* ==================== КРУПНЫЙ МАСШТАБ ОБЛОЖКИ НА ПК И ПЛАНШЕТАХ ==================== */
+@media (min-width: 768px) and (min-height: 600px) {
+    #grid-home {
+        max-width: 1280px;
+        padding: 18px 24px;
+        gap: 10px;
+    }
+    .grid-cell {
+        margin: 0;
+        border-radius: 22px;
+    }
+    #mini-koran-book {
+        width: clamp(190px, 23vmin, 260px);
+        height: clamp(255px, 31vmin, 345px);
+        border-radius: 8px 20px 20px 8px;
+        border-width: 3px;
+        padding: 16px 14px;
+    }
+    .book-spine {
+        width: 15px;
+    }
+    .book-inner-frame {
+        border-width: 1.5px;
+        border-radius: 6px 14px 14px 6px;
+        padding: 12px 10px;
+        gap: 10px;
+    }
+    .book-ar-title {
+        font-size: clamp(28px, 4vmin, 38px);
+    }
+    .book-ru-title {
+        font-size: clamp(12px, 1.5vmin, 15px) !important;
+        letter-spacing: 1.5px !important;
+    }
+    #mini-bookmark-tag {
+        font-size: 11.5px;
+        padding: 4px 10px;
+        margin-top: 4px;
+    }
+}
+
     </style>
 
 </head>
