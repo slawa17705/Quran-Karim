@@ -436,7 +436,7 @@
     <div class="translation-topbar">
         <div>
             <div style="font-weight:800;font-size:16px;color:#fde68a;">Перевод Османова</div>
-            <div style="font-size:11px;color:#fcd34d;opacity:.9;">Перевод и примечания издания; отдельный тафсир пока не подключён</div>
+            <div style="font-size:11px;color:#fcd34d;opacity:.9;">Перевод Османова • тафсир ас-Саади</div>
         </div>
         <button type="button" id="translation-close-btn" class="bar-btn" aria-label="Закрыть перевод">×</button>
     </div>
@@ -462,6 +462,8 @@
     const BOOKMARK_KEY = 'koran_majeed_bookmark_v1';
     const DB_NAME = 'koran_majeed_db_v1';
     const STORE_NAME = 'surahs';
+    const TAFSIR_STORE = 'tafsirs';
+    const TAFSIR_BASE_URL = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ru-tafseer-al-saddi/';
 
     const SURAH_NAMES = new Array(
         "Аль-Фатиха", "Аль-Бакара", "Али Имран", "Ан-Ниса", "Аль-Маида", "Аль-Анам", "Аль-Араф", "Аль-Анфаль",
@@ -629,8 +631,11 @@
     function openDB() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) return reject(new Error('No IDB'));
-            const req = indexedDB.open(DB_NAME, 1);
-            req.onupgradeneeded = () => req.result.createObjectStore(STORE_NAME);
+            const req = indexedDB.open(DB_NAME, 2);
+            req.onupgradeneeded = () => {
+                if (!req.result.objectStoreNames.contains(STORE_NAME)) req.result.createObjectStore(STORE_NAME);
+                if (!req.result.objectStoreNames.contains(TAFSIR_STORE)) req.result.createObjectStore(TAFSIR_STORE);
+            };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
         });
@@ -654,6 +659,45 @@
             const tx = db.transaction(STORE_NAME, 'readwrite');
             tx.objectStore(STORE_NAME).put(ayahs, String(num));
         } catch (e) {}
+    }
+
+    async function getCachedTafsir(surahNum) {
+        try {
+            const db = await openDB();
+            return await new Promise((resolve) => {
+                const tx = db.transaction(TAFSIR_STORE, 'readonly');
+                const req = tx.objectStore(TAFSIR_STORE).get(String(surahNum));
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        } catch (e) { return null; }
+    }
+
+    async function putCachedTafsir(surahNum, entries) {
+        try {
+            const db = await openDB();
+            const tx = db.transaction(TAFSIR_STORE, 'readwrite');
+            tx.objectStore(TAFSIR_STORE).put(entries, String(surahNum));
+        } catch (e) {}
+    }
+
+    const inFlightTafsirs = new Map();
+
+    async function fetchTafsirForSurah(surahNum) {
+        const cached = await getCachedTafsir(surahNum);
+        if (cached && Array.isArray(cached)) return cached;
+        if (inFlightTafsirs.has(surahNum)) return inFlightTafsirs.get(surahNum);
+        const request = (async () => {
+            const response = await fetch(TAFSIR_BASE_URL + surahNum + '.json');
+            if (!response.ok) throw new Error('Tafsir HTTP ' + response.status);
+            const entries = await response.json();
+            if (!Array.isArray(entries)) throw new Error('Invalid tafsir response');
+            await putCachedTafsir(surahNum, entries);
+            return entries;
+        })();
+        inFlightTafsirs.set(surahNum, request);
+        try { return await request; }
+        finally { inFlightTafsirs.delete(surahNum); }
     }
 
     const inFlightSurahs = new Map();
@@ -1216,27 +1260,55 @@
         document.documentElement.style.setProperty('--ar-fs', arFontSize + 'px');
         document.documentElement.style.setProperty('--ru-fs', ruFontSize + 'px');
     });
-    function openTranslationPanel() {
+    async function openTranslationPanel() {
         const panel = document.getElementById('translation-fullscreen');
         const content = document.getElementById('translation-content');
         if (!panel || !content) return;
         content.replaceChildren();
-        const blocks = document.querySelectorAll('#book-ayahs-container .ayah-block');
+        panel.style.display = 'flex';
+        panel.setAttribute('aria-hidden', 'false');
+
+        const blocks = [...document.querySelectorAll('#book-ayahs-container .ayah-block')];
+        const loading = document.createElement('p');
+        loading.textContent = 'Загружаем тафсир ас-Саади…';
+        content.appendChild(loading);
+
+        const surahNumbers = [...new Set(blocks.map((block) => Number(block.dataset.surah)))];
+        const tafsirBySurah = new Map();
+        await Promise.all(surahNumbers.map(async (surahNum) => {
+            try {
+                const entries = await fetchTafsirForSurah(surahNum);
+                tafsirBySurah.set(surahNum, new Map(entries.map((entry) => [Number(entry.ayah), entry.text || ''])));
+            } catch (error) {
+                tafsirBySurah.set(surahNum, null);
+            }
+        }));
+
+        content.replaceChildren();
         if (!blocks.length) {
             const empty = document.createElement('p');
             empty.textContent = 'Сначала загрузите страницу или суру.';
             content.appendChild(empty);
         }
+
         blocks.forEach((block) => {
+            const surahNum = Number(block.dataset.surah);
+            const ayahNum = Number(block.dataset.ayah);
             const entry = document.createElement('article');
             entry.className = 'translation-entry';
+
             const heading = document.createElement('div');
             heading.className = 'translation-entry-title';
-            heading.textContent = 'Сура ' + block.dataset.surah + ' • Аят ' + block.dataset.ayah;
+            heading.textContent = 'Сура ' + surahNum + ' • Аят ' + ayahNum;
+
+            const translationLabel = document.createElement('div');
+            translationLabel.className = 'translation-entry-title';
+            translationLabel.textContent = 'Перевод Османова';
             const translation = document.createElement('div');
             translation.className = 'translation-entry-text';
             translation.textContent = block.querySelector('.ayah-ru-text')?.textContent || '';
-            entry.append(heading, translation);
+            entry.append(heading, translationLabel, translation);
+
             const note = block.querySelector('.ayah-note-text');
             if (note) {
                 const noteEl = document.createElement('div');
@@ -1244,10 +1316,25 @@
                 noteEl.textContent = note.textContent;
                 entry.appendChild(noteEl);
             }
+
+            const tafsirLabel = document.createElement('div');
+            tafsirLabel.className = 'translation-entry-title';
+            tafsirLabel.style.marginTop = '14px';
+            tafsirLabel.textContent = 'Тафсир ас-Саади';
+            const tafsirText = document.createElement('div');
+            tafsirText.className = 'translation-entry-text';
+            const surahTafsir = tafsirBySurah.get(surahNum);
+            tafsirText.textContent = surahTafsir === null
+                ? 'Тафсир не удалось загрузить. Проверьте соединение и откройте это окно снова.'
+                : (surahTafsir?.get(ayahNum) || 'Для этого аята отдельная запись в источнике отсутствует.');
+            entry.append(tafsirLabel, tafsirText);
             content.appendChild(entry);
         });
-        panel.style.display = 'flex';
-        panel.setAttribute('aria-hidden', 'false');
+
+        const attribution = document.createElement('p');
+        attribution.style.cssText = 'font-size:11px;opacity:.75;line-height:1.5;padding:10px 4px;';
+        attribution.textContent = 'Тафсир ас-Саади: Абд ар-Рахман ибн Насир ас-Саади. Русский текст из spa5k/tafsir_api, издание ru-tafseer-al-saddi; данные загружаются по запросу и сохраняются на устройстве для чтения офлайн.';
+        content.appendChild(attribution);
     }
 
     function closeTranslationPanel() {
