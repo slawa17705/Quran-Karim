@@ -1200,6 +1200,7 @@
             const elapsed = Math.min(50, now - lastFrameTime);
             lastFrameTime = now;
 
+            try {
             if (!isLoadingNextAuto) {
                 const speed = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
                 if (bookLayoutMode === 'paged') {
@@ -1224,18 +1225,29 @@
                     await appendNextSurahIfNeeded();
                     const maxScroll = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
                     if (scrollBox.scrollTop >= maxScroll - 3) {
-                        isLoadingNextAuto = true;
-                        const nextSurah = loadedMaxSurah < 114 ? loadedMaxSurah + 1 : 1;
-                        const loaded = await loadAndRenderSurah(nextSurah, 1, true);
-                        if (!loaded) {
+                        if (loadedMaxSurah >= 114) {
                             stopAutoScroll();
                             return;
                         }
-                        scrollBox.scrollTop = 0;
-                        lastFrameTime = 0;
-                        isLoadingNextAuto = false;
+                        isLoadingNextAuto = true;
+                        try {
+                            const loaded = await loadAndRenderSurah(loadedMaxSurah + 1, 1, true);
+                            if (!loaded) {
+                                stopAutoScroll();
+                                return;
+                            }
+                            scrollBox.scrollTop = 0;
+                            lastFrameTime = 0;
+                        } finally {
+                            isLoadingNextAuto = false;
+                        }
                     }
                 }
+            }
+            } catch (error) {
+                console.warn('Авточтение остановлено из-за ошибки:', error);
+                stopAutoScroll();
+                return;
             }
             if (autoScrollOn) autoScrollTimer = requestAnimationFrame(tick);
         }
@@ -1302,41 +1314,47 @@
         async function turnScrollPage(direction) {
             if (turning) return;
             turning = true;
-            stopAutoScroll();
-            const pageHeight = Math.max(240, scrollBox.clientHeight - 24);
-            const currentTop = scrollBox.scrollTop;
-            const maxTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+            try {
+                if (autoScrollOn) stopAutoScroll();
+                const pageHeight = Math.max(240, scrollBox.clientHeight - 24);
+                const currentTop = scrollBox.scrollTop;
+                const maxTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
 
-            if (direction === 'forward' && currentTop >= maxTop - 8) {
-                const before = loadedMaxSurah;
-                await appendNextSurahIfNeeded();
-                if (loadedMaxSurah === before && loadedMaxSurah < 114) {
-                    const next = loadedMaxSurah + 1;
-                    const nextAyahs = await fetchSurahWithFallback(next);
-                    if (nextAyahs) {
-                        loadedMaxSurah = next;
-                        const container = document.getElementById('book-ayahs-container');
-                        container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
-                        bindAyahClickHandlers(container);
+                if (direction === 'forward' && currentTop >= maxTop - 8) {
+                    const before = loadedMaxSurah;
+                    await appendNextSurahIfNeeded();
+                    if (loadedMaxSurah === before && loadedMaxSurah < 114) {
+                        const next = loadedMaxSurah + 1;
+                        const nextAyahs = await fetchSurahWithFallback(next);
+                        if (nextAyahs) {
+                            loadedMaxSurah = next;
+                            const container = document.getElementById('book-ayahs-container');
+                            container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(next, nextAyahs, true));
+                            bindAyahClickHandlers(container);
+                        }
                     }
                 }
-            }
 
-            const updatedMax = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-            let targetTop = currentTop;
-            if (direction === 'forward') targetTop = Math.min(updatedMax, currentTop + pageHeight);
-            else if (currentTop > 8) targetTop = Math.max(0, currentTop - pageHeight);
-            else if (currentSurah > 1) {
-                await loadAndRenderSurah(currentSurah - 1, 1);
-                targetTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-            }
+                const updatedMax = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+                let targetTop = currentTop;
+                if (direction === 'forward') targetTop = Math.min(updatedMax, currentTop + pageHeight);
+                else if (currentTop > 8) targetTop = Math.max(0, currentTop - pageHeight);
+                else if (currentSurah > 1) {
+                    await loadAndRenderSurah(currentSurah - 1, 1);
+                    targetTop = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+                }
 
-            if (targetTop !== currentTop || (direction === 'backward' && currentTop <= 8 && currentSurah > 1)) {
-                animatePageTurn(direction);
-                scrollBox.scrollTop = targetTop;
-                syncSurahTitleWithReadingPosition();
+                if (targetTop !== currentTop || (direction === 'backward' && currentTop <= 8 && currentSurah > 1)) {
+                    const animation = animatePageTurn(direction);
+                    scrollBox.scrollTop = targetTop;
+                    syncSurahTitleWithReadingPosition();
+                    await animation;
+                }
+            } catch (error) {
+                console.warn('Не удалось перелистнуть ленту:', error);
+            } finally {
+                turning = false;
             }
-            turning = false;
         }
 
         async function turnPage(direction) {
