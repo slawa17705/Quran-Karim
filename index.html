@@ -491,10 +491,10 @@
                         const parsed = arList.map((item, idx) => {
                             const rawRu = String(ruList[idx]?.text || '').trim();
                             const notes = [];
-                            const cleanRu = rawRu.replace(/\\[([^\\]]+)\\]/g, (_, n) => {
+                            const cleanRu = rawRu.replace(/\[([^\]]+)\]/g, (_, n) => {
                                 notes.push(n.trim());
                                 return '';
-                            }).replace(/\\s{2,}/g, ' ').trim();
+                            }).replace(/\s{2,}/g, ' ').trim();
                             return {
                                 num: item.verse || item.numberInSurah || item.number || (idx + 1),
                                 ar: item.text || item.arabic || '',
