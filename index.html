@@ -544,6 +544,7 @@
     let autoScrollOn = false;
     let autoScrollTimer = null;
     let autoPageTurn = null;
+    let autoScrollRunId = 0;
     let bookLayoutMode = 'scroll';
     let mushafPageMap = null;
     let mushafJuzMap = null;
@@ -1173,6 +1174,7 @@
 
     function stopAutoScroll() {
         autoScrollOn = false;
+        autoScrollRunId++;
         isLoadingNextAuto = false;
         if (autoScrollTimer) {
             cancelAnimationFrame(autoScrollTimer);
@@ -1188,6 +1190,7 @@
     function startAutoScroll() {
         if (autoScrollOn) return;
         autoScrollOn = true;
+        const runId = ++autoScrollRunId;
         isLoadingNextAuto = false;
         let lastFrameTime = 0;
         let pageElapsed = 0;
@@ -1199,7 +1202,7 @@
         }
 
         async function tick(now) {
-            if (!autoScrollOn || !scrollBox || !scrollBox.isConnected) {
+            if (!autoScrollOn || runId !== autoScrollRunId || !scrollBox || !scrollBox.isConnected) {
                 stopAutoScroll();
                 return;
             }
@@ -1220,6 +1223,7 @@
                         }
                         isLoadingNextAuto = true;
                         const turned = await autoPageTurn('forward', true);
+                        if (!autoScrollOn || runId !== autoScrollRunId) return;
                         isLoadingNextAuto = false;
                         pageElapsed = 0;
                         if (!turned) {
@@ -1239,6 +1243,7 @@
                         isLoadingNextAuto = true;
                         try {
                             const loaded = await loadAndRenderSurah(loadedMaxSurah + 1, 1, true);
+                            if (!autoScrollOn || runId !== autoScrollRunId) return;
                             if (!loaded) {
                                 stopAutoScroll();
                                 return;
@@ -1660,6 +1665,8 @@
         fullscreenBook?.classList.toggle('night-page');
     });
     function setBookLayoutMode(mode) {
+        const resumeAuto = autoScrollOn;
+        if (resumeAuto) stopAutoScroll();
         bookLayoutMode = mode;
         if (mode !== 'paged') mushafRenderRequest++;
         fullscreenBook?.classList.toggle('is-paged', mode === 'paged');
@@ -1673,7 +1680,11 @@
         }
         if (bismEl) bismEl.style.display = (mode === 'scroll' && currentSurah !== 1 && currentSurah !== 9) ? 'block' : 'none';
         if (btn) btn.textContent = mode === 'paged' ? '📜 Лента' : '📖 Страницы';
-        loadAndRenderSurah(currentSurah, currentAyah, autoScrollOn);
+        loadAndRenderSurah(currentSurah, currentAyah, true).then((loaded) => {
+            if (resumeAuto && loaded && fullscreenBook?.style.display === 'flex') startAutoScroll();
+        }).catch((error) => {
+            console.warn('Не удалось сменить режим чтения:', error);
+        });
     }
     document.getElementById('book-layout-btn')?.addEventListener('click', () => {
         setBookLayoutMode(bookLayoutMode === 'paged' ? 'scroll' : 'paged');
