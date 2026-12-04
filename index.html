@@ -436,54 +436,79 @@
 
     async function fetchSurahWithFallback(surahNum) {
         const cached = await getCachedSurah(surahNum);
-        if (cached && cached.length) return cached;
+        if (cached && cached.length && (surahNum !== 2 || cached.length === 286)) return cached;
 
-        if (inFlightSurahs.has(surahNum)) {
-            return inFlightSurahs.get(surahNum);
-        }
+        if (inFlightSurahs.has(surahNum)) return inFlightSurahs.get(surahNum);
 
         const promise = (async () => {
             const sources = [
                 {
                     ar: 'https:' + '//' + 'api.' + 'alquran.cloud' + '/v1/surah/' + surahNum + '/quran-uthmani',
                     ru: 'https:' + '//' + 'api.' + 'alquran.cloud' + '/v1/surah/' + surahNum + '/ru.osmanov',
-                    isAlquranCloud: true
+                    cloud: true
                 },
                 {
-                    ar: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + surahNum + '.json',
-                    ru: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + surahNum + '.json'
+                    ar: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + surahNum,
+                    ru: 'https:' + '//' + 'cdn.' + 'jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + surahNum,
+                    cloud: false
                 }
             ];
 
+            async function getJson(url) {
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 20000);
+                try {
+                    const response = await fetch(url, { signal: controller.signal, cache: 'no-store' });
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return await response.json();
+                } finally {
+                    clearTimeout(timeout);
+                }
+            }
+
+            function getAyahs(json, isCloud) {
+                if (isCloud) return json && json.data && Array.isArray(json.data.ayahs) ? json.data.ayahs : [];
+                if (json && Array.isArray(json.chapter)) return json.chapter;
+                if (json && Array.isArray(json.ayahs)) return json.ayahs;
+                if (json && json.data && Array.isArray(json.data.ayahs)) return json.data.ayahs;
+                return [];
+            }
 
             for (const src of sources) {
-                try {
-                    const [arRes, ruRes] = await Promise.all([fetch(src.ar), fetch(src.ru)]);
-                    if (!arRes.ok || !ruRes.ok) continue;
-                    const arJson = await arRes.json();
-                    const ruJson = await ruRes.json();
-                    const arList = src.isAlquranCloud ? (arJson?.data?.ayahs || []) : (arJson?.chapter || []);
-                    const ruList = src.isAlquranCloud ? (ruJson?.data?.ayahs || []) : (ruJson?.chapter || []);
+                for (const suffix of (src.cloud ? [''] : ['.min.json', '.json'])) {
+                    try {
+                        const [arJson, ruJson] = await Promise.all([
+                            getJson(src.ar + suffix),
+                            getJson(src.ru + suffix)
+                        ]);
+                        const arList = getAyahs(arJson, src.cloud);
+                        const ruList = getAyahs(ruJson, src.cloud);
 
-                    if (arList.length && ruList.length) {
+                        // Аль-Бакара должна содержать ровно 286 аятов; не показываем обрезанный ответ.
+                        if (!arList.length || arList.length !== ruList.length) continue;
+                        if (surahNum === 2 && arList.length !== 286) continue;
+
                         const parsed = arList.map((item, idx) => {
-                            const rawRu = String(ruList.at(idx)?.text || '').trim();
+                            const rawRu = String(ruList[idx]?.text || '').trim();
                             const notes = [];
-                            const cleanRu = rawRu.replace(/\[([^\]]+)\]/g, (_, n) => {
+                            const cleanRu = rawRu.replace(/\\[([^\\]]+)\\]/g, (_, n) => {
                                 notes.push(n.trim());
                                 return '';
-                            }).replace(/\s{2,}/g, ' ').trim();
+                            }).replace(/\\s{2,}/g, ' ').trim();
                             return {
-                                num: item.verse || item.numberInSurah || (idx + 1),
-                                ar: item.text,
+                                num: item.verse || item.numberInSurah || item.number || (idx + 1),
+                                ar: item.text || item.arabic || '',
                                 ru: cleanRu || rawRu,
                                 note: notes.join(' • ')
                             };
                         });
-                        putCachedSurah(surahNum, parsed);
+                        if (parsed.some(a => !a.ar || !a.ru)) continue;
+                        await putCachedSurah(surahNum, parsed);
                         return parsed;
+                    } catch (e) {
+                        // Переходим к следующему проверенному источнику/формату.
                     }
-                } catch (e) {}
+                }
             }
             return null;
         })();
@@ -581,8 +606,8 @@
 
         const ayahs = await fetchSurahWithFallback(currentSurah);
         if (!ayahs) {
-            if (container) container.innerHTML = '<div style="text-align:center;padding:40px;color:#ef4444;">⚠️ Не удалось загрузить текст суры. Проверьте интернет.</div>';
-            return;
+            if (container) container.innerHTML = '<div style="text-align:center;padding:40px;color:#ef4444;">⚠️ Не удалось загрузить текст суры. Проверьте интернет и повторите попытку.</div>';
+            return false;
         }
 
         container.innerHTML = buildSurahHtmlBlock(currentSurah, ayahs, false);
@@ -595,6 +620,7 @@
             }, 90);
         }
         await appendNextSurahIfNeeded();
+        return true;
     }
 
     document.getElementById('confirm-save-ayah-btn')?.addEventListener('click', () => {
@@ -625,7 +651,7 @@
         if (autoScrollOn) return;
         autoScrollOn = true;
         isLoadingNextAuto = false;
-        let scrollAcc = 0;
+        let lastFrameTime = 0;
 
         const btn = document.getElementById('auto-scroll-btn');
         const scrollBox = document.getElementById('book-page-scroll');
@@ -634,43 +660,39 @@
             btn.textContent = '⏸ Пауза';
         }
 
-        async function tick() {
-            if (!autoScrollOn || !scrollBox) {
+        async function tick(now) {
+            if (!autoScrollOn || !scrollBox || !scrollBox.isConnected) {
                 stopAutoScroll();
                 return;
             }
 
-            if (!isLoadingNextAuto) {
-                const spd = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
-                scrollAcc += spd;
+            if (!lastFrameTime) lastFrameTime = now;
+            const elapsed = Math.min(50, now - lastFrameTime);
+            lastFrameTime = now;
 
-                if (scrollAcc >= 2) {
-                    const stepPx = Math.floor(scrollAcc);
-                    scrollBox.scrollTop += stepPx;
-                    scrollAcc -= stepPx;
-                }
+            if (!isLoadingNextAuto) {
+                const speed = parseFloat(document.getElementById('auto-scroll-speed')?.value || '0.75');
+                // Скорость задаётся в px/кадр при 60 Гц и не зависит от частоты экрана.
+                scrollBox.scrollTop += speed * elapsed;
 
                 await appendNextSurahIfNeeded();
 
-                const maxScroll = scrollBox.scrollHeight - scrollBox.clientHeight;
-                if (maxScroll > 0 && scrollBox.scrollTop >= maxScroll - 6) {
-                    if (loadedMaxSurah < 114) {
-                        isLoadingNextAuto = true;
-                        scrollAcc = 0;
-                        await loadAndRenderSurah(loadedMaxSurah + 1, 1, true);
-                        scrollBox.scrollTop = 0;
-                        await new Promise(r => setTimeout(r, 500));
-                        isLoadingNextAuto = false;
-                    } else {
+                const maxScroll = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+                if (scrollBox.scrollTop >= maxScroll - 3) {
+                    isLoadingNextAuto = true;
+                    const nextSurah = loadedMaxSurah < 114 ? loadedMaxSurah + 1 : 1;
+                    const loaded = await loadAndRenderSurah(nextSurah, 1, true);
+                    if (!loaded) {
                         stopAutoScroll();
                         return;
                     }
+                    scrollBox.scrollTop = 0;
+                    lastFrameTime = 0;
+                    isLoadingNextAuto = false;
                 }
             }
 
-            if (autoScrollOn) {
-                autoScrollTimer = requestAnimationFrame(tick);
-            }
+            if (autoScrollOn) autoScrollTimer = requestAnimationFrame(tick);
         }
 
         autoScrollTimer = requestAnimationFrame(tick);
