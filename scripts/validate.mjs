@@ -6,6 +6,13 @@ const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 if (!scripts.length) throw new Error('No inline scripts found');
 scripts.forEach((match, index) => new vm.Script(match[1], { filename: `index.html:inline-script-${index + 1}` }));
 
+new vm.Script(readFileSync('sw.js', 'utf8'), { filename: 'sw.js' });
+
+const serviceWorker = readFileSync('sw.js', 'utf8');
+if (!serviceWorker.includes('mushaf-pages.json') || !serviceWorker.includes('mushaf-juz.json')) {
+  throw new Error('Service worker must precache Mushaf metadata');
+}
+
 const pages = JSON.parse(readFileSync('mushaf-pages.json', 'utf8'));
 const juz = JSON.parse(readFileSync('mushaf-juz.json', 'utf8'));
 if (pages.length !== 604 || pages[0].page !== 1 || pages.at(-1).page !== 604) {
