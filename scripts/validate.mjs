@@ -34,7 +34,16 @@ if (!source.includes("if (autoScrollOn) autoScrollTimer = requestAnimationFrame(
 if (!source.includes('autoScrollRunId') || !source.includes('runId !== autoScrollRunId')) throw new Error('Auto-read must invalidate stale animation frames after pause or mode changes');
 if (!source.includes('if (runId === autoScrollRunId) stopAutoScroll()')) throw new Error('A stale auto-read failure must not stop a newer session');
 if (source.includes('#book-fullscreen.is-paged #auto-scroll-btn')) throw new Error('Auto-read controls must remain visible in Mushaf mode');
-if (!source.includes("miniBook?.addEventListener('click'")) throw new Error('Book cover must open on a normal click');
+if (!source.includes("bindHoldAction(miniBook") || !source.includes("bindHoldAction(fullscreenBook") ||
+    source.includes("miniBook?.addEventListener('click'") || !source.includes("/ 3000) * 100")) {
+  throw new Error('Book opening and closing must require one continuous three-second hold');
+}
+if (!source.includes("word.qpcV2 || word.word") ||
+    !source.includes("fonts/QPC2/p") ||
+    !source.includes("document.fonts.load") ||
+    !source.includes("inner.style.transform = 'scaleX('")) {
+  throw new Error('Mushaf pages must use page-specific QPC2 glyph fonts and fit each line to the page width');
+}
 if (!source.includes("finally {\n                turning = false;\n            }")) throw new Error('Feed page-turn lock must always be released');
 
 const pages = JSON.parse(readFileSync('mushaf-pages.json', 'utf8'));
