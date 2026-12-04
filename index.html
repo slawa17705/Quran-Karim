@@ -282,35 +282,62 @@
     
         /* Настоящий постраничный режим: одна страница на экран, без CSS-колонок */
         #book-page-scroll.book-paged {
-            overflow-x: hidden !important; overflow-y: auto !important;
+            overflow: hidden !important;
             direction: ltr;
-            touch-action: pan-y;
-            padding: 18px 16px 30px;
+            touch-action: none;
+            padding: 8px 14px calc(58px + env(safe-area-inset-bottom));
             overscroll-behavior: none;
             background:
                 radial-gradient(ellipse at center, rgba(16, 95, 68, .28), transparent 72%),
                 rgba(4, 47, 34, .96) !important;
+            box-shadow: inset 0 0 0 1px rgba(251,191,36,.18), inset 0 0 36px rgba(0,0,0,.18);
         }
-        #book-page-scroll.book-paged #book-ayahs-container {
-            display: block; width: 100%; min-height: 100%;
-            columns: auto; column-width: auto; column-count: auto;
-            direction: ltr; padding: 0 0 12px;
+        #book-page-scroll.book-paged #book-bismillah { display: none !important; }
+        #book-page-scroll.book-paged #book-ayahs-container.mushaf-page {
+            display: grid;
+            width: 100%; height: 100%; min-height: 100%;
+            grid-template-rows: repeat(var(--mushaf-line-count, 15), minmax(0, 1fr));
+            gap: 0; direction: rtl; padding: 0;
+            overflow: hidden;
         }
-        #book-page-scroll.book-paged .ayah-block {
-            display: block; width: 100%; margin: 0; padding: 5px 5px 7px;
-            border: 0 !important; border-bottom: 1px solid rgba(251,191,36,.18) !important;
-            border-radius: 0; background: transparent !important; box-shadow: none !important;
-            break-inside: avoid; page-break-inside: avoid;
+        .mushaf-line {
+            display: flex; align-items: center; justify-content: center;
+            min-width: 0; min-height: 0; overflow: visible;
+            direction: rtl; text-align: center;
         }
-        #book-page-scroll.book-paged .ayah-meta-row {
-            font-size: 10px; margin-bottom: 2px; opacity: .8;
+        .mushaf-line-inner {
+            width: max-content; max-width: none; white-space: nowrap;
+            direction: rtl; text-align: center;
+            font-family: 'Amiri', 'Noto Naskh Arabic', serif;
+            font-size: clamp(18px, var(--ar-fs, 25px), 28px);
+            line-height: 1.12; color: #fde68a;
+            text-shadow: 0 1px 8px rgba(251,191,36,.22);
+            transform-origin: center center;
         }
-        #book-page-scroll.book-paged .ayah-ar-text {
-            direction: rtl; font-size: clamp(25px, 4.2vw, 32px);
-            line-height: 1.78; margin: 0; text-shadow: 0 1px 8px rgba(251,191,36,.25);
+        .mushaf-line-heading .mushaf-line-inner {
+            font-size: clamp(17px, 2.5vw, 25px);
+            color: #fbbf24; font-weight: 700;
+            padding: 2px 20px; border-bottom: 1px solid rgba(251,191,36,.38);
         }
-        #book-page-scroll.book-paged .ayah-ru-text,
-        #book-page-scroll.book-paged .ayah-note-text { display: none !important; }
+        .mushaf-line-basmala .mushaf-line-inner {
+            font-size: clamp(20px, 3vw, 29px);
+            color: #fcd34d; text-shadow: 0 0 12px rgba(251,191,36,.3);
+        }
+        .mushaf-ayah { cursor: pointer; border-radius: 4px; }
+        .mushaf-ayah.is-bookmarked {
+            color: #fff3b0; background: rgba(251,191,36,.12);
+            text-decoration: underline; text-decoration-color: rgba(251,191,36,.7);
+            text-underline-offset: 3px;
+        }
+        .mushaf-verse-data { display: none !important; }
+        #book-fullscreen.is-paged #auto-scroll-btn,
+        #book-fullscreen.is-paged #auto-scroll-speed,
+        #book-fullscreen.is-paged #prev-surah-btn,
+        #book-fullscreen.is-paged #next-surah-btn,
+        #book-fullscreen.is-paged #bar-prev-surah-btn,
+        #book-fullscreen.is-paged #bar-next-surah-btn { display: none !important; }
+        #book-fullscreen.is-paged .book-bottom-bar { justify-content: center; }
+        #book-fullscreen.is-paged .book-bottom-bar > div:first-child { margin: 0 auto; }
         #book-fullscreen.is-paged #auto-scroll-btn,
         #book-fullscreen.is-paged #auto-scroll-speed,
         #book-fullscreen.is-paged #prev-surah-btn,
@@ -471,6 +498,9 @@
     const DB_NAME = 'koran_majeed_db_v1';
     const STORE_NAME = 'surahs';
     const TAFSIR_STORE = 'tafsirs';
+    const MUSHAF_PAGE_STORE = 'mushafPages';
+    const MUSHAF_LAYOUT_BASE_URL = 'https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@v2/mushaf/QPC2/';
+    const MUSHAF_LAYOUT_RAW_URL = 'https://raw.githubusercontent.com/zonetecde/mushaf-layout/v2/mushaf/QPC2/';
     const TAFSIR_BASE_URL = 'https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.2.3/tafsir/ru-tafseer-al-saddi/';
 
     const SURAH_NAMES = new Array(
@@ -557,56 +587,119 @@
         try {
             await loadMushafData();
         } catch (error) {
-            container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить точную разметку 604 страниц. Проверьте соединение и обновите приложение.</div>';
+            container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить разметку мусхафа. Проверьте соединение и повторите попытку.</div>';
             return false;
         }
 
-        currentMushafPage = Math.min(604, Math.max(1, Number(pageNumber) || 1));
-        const first = mushafPageMap[currentMushafPage - 1];
-        const next = mushafPageMap[currentMushafPage] || null;
-        currentSurah = first.sura;
-        currentAyah = first.aya;
-        if (quickSelect) quickSelect.value = String(currentSurah);
-        if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
-        if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(first.sura, first.aya) + ' • Страница ' + currentMushafPage + ' из 604';
+        const page = Math.min(604, Math.max(1, Number(pageNumber) || 1));
+        container.innerHTML = '<div style="padding:28px;text-align:center;color:#fde68a;">⏳ Открываем страницу ' + page + '…</div>';
+        let pageData;
+        try {
+            pageData = await fetchMushafPageLayout(page);
+        } catch (error) {
+            container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;line-height:1.7;">Не удалось получить 15-строчную разметку страницы ' + page + '. Проверьте интернет. Уже открытые страницы доступны из кэша устройства.</div>';
+            return false;
+        }
 
-        container.innerHTML = '<div style="text-align:center;padding:32px;opacity:.8;">⏳ Загружаем страницу мусхафа…</div>';
-        scrollBox.scrollTop = 0;
-        scrollBox.scrollLeft = 0;
-
-        const lastSurah = next ? next.sura : 114;
-        const htmlParts = [];
-        for (let surah = first.sura; surah <= lastSurah; surah++) {
-            const ayahs = await fetchSurahWithFallback(surah);
-            if (!ayahs || !ayahs.length) {
-                container.innerHTML = '<div style="padding:24px;text-align:center;color:#fde68a;">Не удалось загрузить суру ' + surah + '. Проверьте интернет и повторите попытку.</div>';
-                return false;
-            }
-            const fromAyah = surah === first.sura ? first.aya : 1;
-            const toAyah = next && surah === next.sura ? next.aya - 1 : (surah === first.sura && next && next.sura > surah ? ayahs.length : ayahs.length);
-            const selected = ayahs.filter((ayah) => Number(ayah.num) >= fromAyah && Number(ayah.num) <= toAyah);
-            if (selected.length) {
-                const includeDivider = surah !== first.sura || first.aya === 1;
-                htmlParts.push(buildSurahHtmlBlock(surah, selected, includeDivider));
+        currentMushafPage = page;
+        const verseMap = new Map();
+        for (const line of pageData.lines) {
+            for (const word of (line.words || [])) {
+                const match = String(word.location || '').match(/^(\d+):(\d+):\d+$/);
+                if (!match) continue;
+                const surah = Number(match[1]);
+                const ayah = Number(match[2]);
+                verseMap.set(surah + ':' + ayah, { surah, ayah });
             }
         }
 
-        container.innerHTML = htmlParts.join('') || '<div style="padding:24px;text-align:center;">На этой странице нет доступных аятов.</div>';
+        const firstVerse = verseMap.values().next().value || {
+            surah: mushafPageMap[page - 1].sura,
+            ayah: mushafPageMap[page - 1].aya
+        };
+        currentSurah = targetSurah !== null ? Number(targetSurah) : firstVerse.surah;
+        currentAyah = targetAyah !== null ? Number(targetAyah) : firstVerse.ayah;
+        if (quickSelect) quickSelect.value = String(currentSurah);
+        if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
+        if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Страница ' + currentMushafPage + ' из 604';
+
+        const savedPlace = getSavedPlace();
+        const linesHtml = pageData.lines.map((line) => {
+            if (line.type === 'surah-header') {
+                return '<div class="mushaf-line mushaf-line-heading"><div class="mushaf-line-inner">' + esc(line.text) + '</div></div>';
+            }
+            if (line.type === 'basmala') {
+                return '<div class="mushaf-line mushaf-line-basmala"><div class="mushaf-line-inner">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div></div>';
+            }
+            const groups = [];
+            for (const word of (line.words || [])) {
+                const match = String(word.location || '').match(/^(\d+):(\d+):\d+$/);
+                if (!match) continue;
+                const surah = Number(match[1]);
+                const ayah = Number(match[2]);
+                const key = surah + ':' + ayah;
+                let group = groups[groups.length - 1];
+                if (!group || group.key !== key) {
+                    group = { key, surah, ayah, words: [] };
+                    groups.push(group);
+                }
+                group.words.push(word.word || '');
+            }
+            const textHtml = groups.length
+                ? groups.map((group) => {
+                    const isSaved = savedPlace && Number(savedPlace.surahNum) === group.surah && Number(savedPlace.ayahNum) === group.ayah;
+                    return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '">' + esc(group.words.join(' ')) + '</span>';
+                }).join(' ')
+                : esc(line.text || '');
+            return '<div class="mushaf-line"><div class="mushaf-line-inner">' + textHtml + '</div></div>';
+        }).join('');
+
+        const surahNumbers = [...new Set([...verseMap.values()].map((verse) => verse.surah))];
+        const surahData = new Map();
+        await Promise.all(surahNumbers.map(async (surahNum) => {
+            try { surahData.set(surahNum, await fetchSurahWithFallback(surahNum)); }
+            catch (error) { surahData.set(surahNum, null); }
+        }));
+
+        const hiddenAyahData = [...verseMap.values()].map((verse) => {
+            const ayahs = surahData.get(verse.surah) || [];
+            const ayah = ayahs.find((item) => Number(item.num) === verse.ayah);
+            const noteHtml = ayah && ayah.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(ayah.note) + '</div>' : '';
+            return '<div class="ayah-block" id="page-ayah-' + verse.surah + '-' + verse.ayah + '" data-surah="' + verse.surah + '" data-ayah="' + verse.ayah + '">' +
+                '<div class="ayah-ru-text">' + esc(ayah ? ayah.ru : '') + '</div>' + noteHtml + '</div>';
+        }).join('');
+
+        container.classList.add('mushaf-page');
+        container.style.setProperty('--mushaf-line-count', String(pageData.lines.length));
+        container.innerHTML = linesHtml + '<div class="mushaf-verse-data" aria-hidden="true">' + hiddenAyahData + '</div>';
         bindAyahClickHandlers(container);
+
+        if (!container.dataset.mushafTapBound) {
+            container.addEventListener('click', (event) => {
+                const verse = event.target.closest('.mushaf-ayah');
+                if (!verse) return;
+                promptSaveAyah(Number(verse.dataset.surah), Number(verse.dataset.ayah));
+            });
+            container.dataset.mushafTapBound = '1';
+        }
+
         scrollBox.scrollTop = 0;
         scrollBox.scrollLeft = 0;
         if (targetSurah !== null && targetAyah !== null) {
-            const target = document.getElementById('page-ayah-' + Number(targetSurah) + '-' + Number(targetAyah));
-            if (target) {
-                target.scrollIntoView({ behavior: 'auto', block: 'start' });
-                scrollBox.scrollTop = Math.max(0, scrollBox.scrollTop - 8);
-                currentSurah = Number(targetSurah);
-                currentAyah = Number(targetAyah);
-                if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
-                if (quickSelect) quickSelect.value = String(currentSurah);
-                if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Страница ' + currentMushafPage + ' из 604';
-            }
+            const target = container.querySelector('.mushaf-ayah[data-surah="' + Number(targetSurah) + '"][data-ayah="' + Number(targetAyah) + '"]');
+            if (target) target.classList.add('is-bookmarked');
         }
+        requestAnimationFrame(() => {
+            container.querySelectorAll('.mushaf-line-inner').forEach((inner) => {
+                const line = inner.parentElement;
+                const available = Math.max(0, line.clientWidth - 8);
+                const natural = inner.scrollWidth;
+                if (natural > available && available > 0) {
+                    inner.style.transform = 'scaleX(' + Math.max(0.58, available / natural) + ')';
+                }
+            });
+        });
+        prefetchAdjacentMushafPages(page);
         return true;
     }
 
@@ -651,10 +744,11 @@
     function openDB() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) return reject(new Error('No IDB'));
-            const req = indexedDB.open(DB_NAME, 2);
+            const req = indexedDB.open(DB_NAME, 3);
             req.onupgradeneeded = () => {
                 if (!req.result.objectStoreNames.contains(STORE_NAME)) req.result.createObjectStore(STORE_NAME);
                 if (!req.result.objectStoreNames.contains(TAFSIR_STORE)) req.result.createObjectStore(TAFSIR_STORE);
+                if (!req.result.objectStoreNames.contains(MUSHAF_PAGE_STORE)) req.result.createObjectStore(MUSHAF_PAGE_STORE);
             };
             req.onsuccess = () => resolve(req.result);
             req.onerror = () => reject(req.error);
@@ -699,6 +793,66 @@
             const tx = db.transaction(TAFSIR_STORE, 'readwrite');
             tx.objectStore(TAFSIR_STORE).put(entries, String(surahNum));
         } catch (e) {}
+    }
+
+    async function getCachedMushafPage(pageNum) {
+        try {
+            const db = await openDB();
+            return await new Promise((resolve) => {
+                const tx = db.transaction(MUSHAF_PAGE_STORE, 'readonly');
+                const req = tx.objectStore(MUSHAF_PAGE_STORE).get(String(pageNum));
+                req.onsuccess = () => resolve(req.result || null);
+                req.onerror = () => resolve(null);
+            });
+        } catch (e) { return null; }
+    }
+
+    async function putCachedMushafPage(pageNum, pageData) {
+        try {
+            const db = await openDB();
+            const tx = db.transaction(MUSHAF_PAGE_STORE, 'readwrite');
+            tx.objectStore(MUSHAF_PAGE_STORE).put(pageData, String(pageNum));
+        } catch (e) {}
+    }
+
+    const inFlightMushafPages = new Map();
+
+    async function fetchMushafPageLayout(pageNum) {
+        const page = Math.min(604, Math.max(1, Number(pageNum) || 1));
+        const cached = await getCachedMushafPage(page);
+        if (cached && cached.page === page && Array.isArray(cached.lines)) return cached;
+        if (inFlightMushafPages.has(page)) return inFlightMushafPages.get(page);
+
+        const request = (async () => {
+            const filename = 'page-' + String(page).padStart(3, '0') + '.json';
+            const urls = [MUSHAF_LAYOUT_BASE_URL + filename, MUSHAF_LAYOUT_RAW_URL + filename];
+            let lastError = null;
+            for (const url of urls) {
+                try {
+                    const response = await fetch(url);
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    const data = await response.json();
+                    const expectedLines = page <= 2 ? 8 : 15;
+                    if (data.page !== page || !Array.isArray(data.lines) || data.lines.length !== expectedLines) {
+                        throw new Error('Некорректная структура страницы ' + page);
+                    }
+                    await putCachedMushafPage(page, data);
+                    return data;
+                } catch (error) {
+                    lastError = error;
+                }
+            }
+            throw lastError || new Error('Не удалось загрузить страницу мусхафа');
+        })();
+
+        inFlightMushafPages.set(page, request);
+        try { return await request; }
+        finally { inFlightMushafPages.delete(page); }
+    }
+
+    function prefetchAdjacentMushafPages(pageNum) {
+        [Number(pageNum) - 1, Number(pageNum) + 1].filter((page) => page >= 1 && page <= 604)
+            .forEach((page) => fetchMushafPageLayout(page).catch(() => {}));
     }
 
     const inFlightTafsirs = new Map();
@@ -840,18 +994,20 @@
         }).join('');
     }
 
+    function promptSaveAyah(sNum, aNum) {
+        selectedAyahToSave = { surahNum: Number(sNum), ayahNum: Number(aNum) };
+        const toast = document.getElementById('save-ayah-toast');
+        const lbl = document.getElementById('save-ayah-label');
+        if (lbl) lbl.textContent = sNum + '. ' + (SURAH_NAMES.at(sNum - 1) || '') + ' • Аят ' + aNum;
+        if (toast) toast.style.display = 'flex';
+    }
+
     function bindAyahClickHandlers(rootEl) {
         rootEl.querySelectorAll('.ayah-block').forEach((block) => {
             if (block.dataset.bound) return;
             block.dataset.bound = '1';
             block.addEventListener('click', () => {
-                const sNum = Number(block.dataset.surah);
-                const aNum = Number(block.dataset.ayah);
-                selectedAyahToSave = { surahNum: sNum, ayahNum: aNum };
-                const toast = document.getElementById('save-ayah-toast');
-                const lbl = document.getElementById('save-ayah-label');
-                if (lbl) lbl.textContent = sNum + '. ' + (SURAH_NAMES.at(sNum - 1) || '') + ' • Аят ' + aNum;
-                if (toast) toast.style.display = 'flex';
+                promptSaveAyah(Number(block.dataset.surah), Number(block.dataset.ayah));
             });
         });
     }
@@ -938,6 +1094,10 @@
         const titleEl = document.getElementById('book-surah-title');
         const bismEl = document.getElementById('book-bismillah');
         const container = document.getElementById('book-ayahs-container');
+        if (container) {
+            container.classList.remove('mushaf-page');
+            container.style.removeProperty('--mushaf-line-count');
+        }
         const scrollBox = document.getElementById('book-page-scroll');
 
         if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
@@ -1191,7 +1351,7 @@
 
         function onPointerDown(e) {
             if (activePointerId !== null) return;
-            if (e.target && e.target.closest('button, select, input, .ayah-block')) return;
+            if (e.target && e.target.closest('button, select, input, .ayah-block, .mushaf-ayah')) return;
             if (e.button !== undefined && e.button !== 0) return;
             activePointerId = e.pointerId;
             completed = false;
