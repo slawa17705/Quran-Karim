@@ -1,4 +1,4 @@
-const CACHE_NAME = 'koran-osmanov-v22';
+const CACHE_NAME = 'koran-osmanov-v23';
 const APP_BASE = new URL('./', self.registration.scope);
 const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'icon.svg', 'mushaf-pages.json', 'mushaf-juz.json']
     .map((path) => new URL(path, APP_BASE).toString());
