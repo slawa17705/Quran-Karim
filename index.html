@@ -640,16 +640,36 @@
     function syncSurahTitleWithReadingPosition() {
         const scrollBox = document.getElementById('book-page-scroll');
         if (!scrollBox) return;
-        const markerY = scrollBox.getBoundingClientRect().top + 115;
         const ayahs = scrollBox.querySelectorAll('.ayah-block[data-surah]');
         let activeSurah = currentSurah;
-        for (const ayah of ayahs) {
-            if (ayah.getBoundingClientRect().top <= markerY) {
-                activeSurah = Number(ayah.dataset.surah) || activeSurah;
-            } else {
-                break;
+
+        if (bookLayoutMode === 'paged') {
+            const markerX = scrollBox.getBoundingClientRect().left + 36;
+            for (const ayah of ayahs) {
+                const rects = ayah.getClientRects();
+                let visibleAtMarker = false;
+                for (const rect of rects) {
+                    if (rect.left <= markerX && rect.right >= markerX) {
+                        visibleAtMarker = true;
+                        break;
+                    }
+                }
+                if (visibleAtMarker) {
+                    activeSurah = Number(ayah.dataset.surah) || activeSurah;
+                    break;
+                }
+            }
+        } else {
+            const markerY = scrollBox.getBoundingClientRect().top + 115;
+            for (const ayah of ayahs) {
+                if (ayah.getBoundingClientRect().top <= markerY) {
+                    activeSurah = Number(ayah.dataset.surah) || activeSurah;
+                } else {
+                    break;
+                }
             }
         }
+
         if (activeSurah !== currentSurah) {
             currentSurah = activeSurah;
             const titleEl = document.getElementById('book-surah-title');
