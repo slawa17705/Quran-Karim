@@ -13,6 +13,12 @@ if (!serviceWorker.includes('mushaf-pages.json') || !serviceWorker.includes('mus
   throw new Error('Service worker must precache Mushaf metadata');
 }
 
+const source = readFileSync('index.html', 'utf8');
+for (const required of ['fetchMushafPageLayout', 'MUSHAF_LAYOUT_BASE_URL', 'mushaf-verse-data', 'mushaf-line-inner', 'grid-template-rows: repeat(var(--mushaf-line-count']) {
+  if (!source.includes(required)) throw new Error('Missing Mushaf layout feature: ' + required);
+}
+if (!source.includes('indexedDB.open(DB_NAME, 3)')) throw new Error('Mushaf page cache database must be version 3');
+
 const pages = JSON.parse(readFileSync('mushaf-pages.json', 'utf8'));
 const juz = JSON.parse(readFileSync('mushaf-juz.json', 'utf8'));
 if (pages.length !== 604 || pages[0].page !== 1 || pages.at(-1).page !== 604) {
