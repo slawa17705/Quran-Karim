@@ -539,7 +539,7 @@
         return juz;
     }
 
-    async function renderMushafPage(pageNumber) {
+    async function renderMushafPage(pageNumber, targetSurah = null, targetAyah = null) {
         const scrollBox = document.getElementById('book-page-scroll');
         const container = document.getElementById('book-ayahs-container');
         const titleEl = document.getElementById('book-surah-title');
@@ -587,6 +587,18 @@
         bindAyahClickHandlers(container);
         scrollBox.scrollTop = 0;
         scrollBox.scrollLeft = 0;
+        if (targetSurah !== null && targetAyah !== null) {
+            const target = document.getElementById('page-ayah-' + Number(targetSurah) + '-' + Number(targetAyah));
+            if (target) {
+                target.scrollIntoView({ behavior: 'auto', block: 'start' });
+                scrollBox.scrollTop = Math.max(0, scrollBox.scrollTop - 8);
+                currentSurah = Number(targetSurah);
+                currentAyah = Number(targetAyah);
+                if (titleEl) titleEl.textContent = currentSurah + '. ' + (SURAH_NAMES.at(currentSurah - 1) || '');
+                if (quickSelect) quickSelect.value = String(currentSurah);
+                if (subEl) subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Страница ' + currentMushafPage + ' из 604';
+            }
+        }
         return true;
     }
 
@@ -907,7 +919,7 @@
                 try { await loadMushafData(); } catch (e) { return 1; }
                 return getMushafPageForVerse(Number(surahNum), Number(targetAyah));
             })();
-            return renderMushafPage(targetPage);
+            return renderMushafPage(targetPage, Number(surahNum), Number(targetAyah));
         }
         if (!keepAutoScroll) stopAutoScroll();
         currentSurah = Math.min(114, Math.max(1, Number(surahNum)));
