@@ -8,8 +8,9 @@
     <meta name="theme-color" content="#064e3b">
     <title>Священный Коран — перевод и тафсир Османова</title>
     <link rel="manifest" href="/manifest.json">
-    <link rel="icon" type="image/png" sizes="512x512" href="/icon-512.png">
-    <link rel="apple-touch-icon" href="/icon-512.png">
+    <link rel="icon" type="image/svg+xml" href="/icon.svg">
+    <link rel="apple-touch-icon" href="/icon.svg">
+
     <script>
         (function () {
             const link = document.createElement('link');
@@ -465,11 +466,13 @@
     <header class="topbar">
         <div class="brand-title">
             <button type="button" id="back-to-surahs-btn" class="icon-btn" style="display:none;">← Суры</button>
-            <div>
-                <h1 id="topbar-title">📖 Священный Коран</h1>
+            <img src="/icon.svg" alt="Коран" style="width:38px;height:38px;border-radius:10px;flex-shrink:0;box-shadow:0 0 14px rgba(251,191,36,0.45);">
+            <div style="min-width:0;">
+                <h1 id="topbar-title">Священный Коран</h1>
                 <div class="brand-sub" id="topbar-sub">Перевод и тафсир М.-Н. О. Османова</div>
             </div>
         </div>
+
         <div style="display:flex;gap:6px;">
             <button type="button" id="theme-toggle-btn" class="icon-btn" title="Сменить тему">☀️ / 🌙</button>
         </div>
