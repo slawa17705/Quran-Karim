@@ -1,0 +1,24 @@
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+const html = readFileSync('index.html', 'utf8');
+const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+if (!scripts.length) throw new Error('No inline scripts found');
+scripts.forEach((match, index) => new vm.Script(match[1], { filename: `index.html:inline-script-${index + 1}` }));
+
+const pages = JSON.parse(readFileSync('mushaf-pages.json', 'utf8'));
+const juz = JSON.parse(readFileSync('mushaf-juz.json', 'utf8'));
+if (pages.length !== 604 || pages[0].page !== 1 || pages.at(-1).page !== 604) {
+  throw new Error('Mushaf page map must contain pages 1–604');
+}
+if (juz.length !== 30 || juz[0].juz !== 1 || juz.at(-1).juz !== 30) {
+  throw new Error('Juz map must contain juz 1–30');
+}
+for (let i = 0; i < pages.length; i++) {
+  if (pages[i].page !== i + 1) throw new Error(`Invalid page index at ${i + 1}`);
+  if (i && (pages[i].sura < pages[i - 1].sura ||
+      (pages[i].sura === pages[i - 1].sura && pages[i].aya <= pages[i - 1].aya))) {
+    throw new Error(`Non-increasing verse boundary at page ${i + 1}`);
+  }
+}
+console.log(`Validated ${scripts.length} inline scripts, ${pages.length} pages and ${juz.length} juz.`);
