@@ -1,4 +1,4 @@
-const CACHE_NAME = 'koran-osmanov-v30';
+const CACHE_NAME = 'koran-osmanov-v31';
 const QPC_FONT_CACHE = 'qpc2-page-fonts-v2';
 const GOOGLE_FONT_CACHE = 'google-fonts-v1';
 const APP_BASE = new URL('./', self.registration.scope);
