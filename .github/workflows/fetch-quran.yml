@@ -2,28 +2,24 @@ name: Download All 114 Surahs
 on:
   workflow_dispatch:
 
-permissions:
-  contents: write
-
 jobs:
   download:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
       - name: Fetch 114 surahs (Arabic + Osmanov)
         run: |
           python3 - << 'EOF'
-          import urllib.request, json, os, re, time
+          import urllib.request, json, os, re, concurrent.futures
 
           os.makedirs('surahs', exist_ok=True)
-          for n in range(1, 115):
+          def fetch_one(n):
               url_ar = f"https://alquran.cloud{n}/quran-uthmani"
               url_ru = f"https://alquran.cloud{n}/ru.osmanov"
-              for attempt in range(5):
+              for _ in range(4):
                   try:
-                      with urllib.request.urlopen(url_ar, timeout=30) as r:
+                      with urllib.request.urlopen(url_ar, timeout=10) as r:
                           ar_data = json.loads(r.read().decode('utf-8'))['data']['ayahs']
-                      with urllib.request.urlopen(url_ru, timeout=30) as r:
+                      with urllib.request.urlopen(url_ru, timeout=10) as r:
                           ru_data = json.loads(r.read().decode('utf-8'))['data']['ayahs']
                       out = []
                       for idx, a in enumerate(ar_data):
@@ -38,16 +34,15 @@ jobs:
                           })
                       with open(f"surahs/{n}.json", "w", encoding="utf-8") as f:
                           json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-                      print(f"Saved surah {n} ({len(out)} ayahs)")
-                      break
-                  except Exception as e:
-                      print(f"Retry {n}: {e}")
-                      time.sleep(2)
+                      return
+                  except Exception:
+                      pass
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+              list(ex.map(fetch_one, range(1, 115)))
           EOF
-      - name: Commit surahs folder
-        run: |
-          git config user.name "github-actions"
-          git config user.email "actions@github.com"
-          git add surahs/
-          git commit -m "Add local JSON for all 114 surahs" || exit 0
-          git push
+      - name: Upload surahs archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: quran-114-surahs
+          path: surahs/
