@@ -1052,10 +1052,13 @@
         catch (e) { container.innerHTML = '<div style="padding:24px;text-align:center;">Не удалось загрузить разметку мусхафа.</div>'; return false; }
 
         const page = Math.min(604, Math.max(1, Number(pageNumber) || 1));
-        container.innerHTML = '<div style="padding:28px;text-align:center;">⏳ Страница ' + page + '…</div>';
+        if (!container.children.length) {
+            container.innerHTML = '<div style="padding:28px;text-align:center;">⏳ Страница ' + page + '…</div>';
+        }
         let pageData;
         try { pageData = await fetchMushafPageLayout(page); if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false; }
         catch (e) { container.innerHTML = '<div style="padding:24px;text-align:center;">Не удалось получить страницу ' + page + '.</div>'; return false; }
+
 
         currentMushafPage = page;
         const verseMap = new Map();
@@ -1146,51 +1149,53 @@
     (function initMushafSwipe() {
         const scrollBox = $('book-page-scroll');
         if (!scrollBox) return;
-        let dragging = false, startX = 0, startY = 0, dx = 0, sheet = null, direction = 0, turning = false;
+        let dragging = false, startX = 0, startY = 0, dx = 0, sheet = null, direction = 0, turning = false, preloadedPage = 0;
 
-        function createSheet(dir) {
+        function createSheet() {
             const container = $('book-ayahs-container');
             if (!container) return null;
             const clone = container.cloneNode(true);
             clone.classList.add('mushaf-live-sheet');
             clone.setAttribute('aria-hidden', 'true');
-            // Лист поворачивается справа налево вокруг левого края (как перелистывание справа налево)
-            clone.style.transformOrigin = 'left center';
-            clone.style.transform = dir === 1 ? 'perspective(1400px) rotateY(0deg)' : 'perspective(1400px) rotateY(-115deg)';
+            clone.style.transformOrigin = 'right center';
+            clone.style.transform = 'perspective(1600px) rotateY(0deg)';
             scrollBox.appendChild(clone);
             return clone;
         }
         function setLive(progress, dir) {
             if (!sheet) return;
-            const angle = dir === 1 ? (-progress * 115) : (-(1 - progress) * 115);
-            sheet.style.transform = 'perspective(1400px) rotateY(' + angle + 'deg)';
-            const shade = dir === 1 ? progress : (1 - progress);
-            sheet.style.setProperty('--sheet-shade', String(Math.min(1, shade * 1.5)));
-            sheet.style.boxShadow = '16px 0 ' + (24 + progress * 36) + 'px rgba(0,0,0,' + (0.45 + progress * 0.4) + '), 0 0 24px rgba(251,191,36,' + (0.2 + progress * 0.25) + ')';
+            // При перелистывании вперед (dx > 0) лист откидывается направо (+angle), открывая следующую страницу под ним
+            const angle = dir === 1 ? (progress * 105) : (-progress * 105);
+            sheet.style.transformOrigin = dir === 1 ? 'right center' : 'left center';
+            sheet.style.transform = 'perspective(1600px) rotateY(' + angle + 'deg)';
+            sheet.style.setProperty('--sheet-shade', String(Math.min(1, progress * 1.4)));
+            const shadowX = dir === 1 ? -18 : 18;
+            sheet.style.boxShadow = shadowX + 'px 0 ' + (24 + progress * 34) + 'px rgba(0,0,0,' + (0.45 + progress * 0.4) + '), 0 0 24px rgba(251,191,36,' + (0.2 + progress * 0.25) + ')';
         }
-
         function removeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
 
         async function finishTurn(forward) {
             if (turning) { removeSheet(); return; }
             turning = true;
             const dir = forward ? 1 : -1;
+            const nextPage = currentMushafPage + dir;
             try {
+                if (nextPage >= 1 && nextPage <= 604 && preloadedPage !== nextPage) {
+                    await renderMushafPage(nextPage);
+                }
                 if (sheet) {
-                    sheet.style.transition = 'transform .34s cubic-bezier(.25,.8,.25,1)';
+                    sheet.style.transition = 'transform .32s cubic-bezier(.22,.8,.28,1)';
                     setLive(1, dir);
-                    await new Promise(r => setTimeout(r, 340));
+                    await new Promise(r => setTimeout(r, 320));
                 }
                 removeSheet();
-                const nextPage = currentMushafPage + dir;
-                if (nextPage >= 1 && nextPage <= 604) await renderMushafPage(nextPage);
-            } finally { turning = false; }
+            } finally { turning = false; preloadedPage = 0; }
         }
 
         function onStart(x, y, target) {
             if (bookLayoutMode !== 'paged' || turning) return;
             if (target.closest('button, select, input, #ayah-action-bar')) return;
-            dragging = true; startX = x; startY = y; dx = 0; direction = 0;
+            dragging = true; startX = x; startY = y; dx = 0; direction = 0; preloadedPage = 0;
         }
         function onMove(x, y, preventFn) {
             if (!dragging || bookLayoutMode !== 'paged' || turning) return;
@@ -1200,33 +1205,42 @@
             if (Math.abs(dy) > Math.abs(dx) * 1.5) { if (!sheet) dragging = false; return; }
             if (Math.abs(dx) > 8) {
                 if (preventFn) preventFn();
-                // Жест справа налево (dx < 0) = следующая страница (+1), слева направо (dx > 0) = предыдущая (-1)
-                const newDir = dx < 0 ? 1 : -1;
-
-                if ((newDir === 1 && currentMushafPage >= 604) || (newDir === -1 && currentMushafPage <= 1)) return;
+                // Свайп вправо (dx > 0) = следующая страница (+1), свайп влево (dx < 0) = предыдущая (-1)
+                const newDir = dx > 0 ? 1 : -1;
+                const nextPage = currentMushafPage + newDir;
+                if (nextPage < 1 || nextPage > 604) return;
                 if (!sheet || direction !== newDir) {
                     removeSheet();
                     direction = newDir;
-                    sheet = createSheet(direction);
+                    sheet = createSheet();
+                    // Сразу рендерим следующую страницу ПОД живым листом, чтобы при сгибе была видна новая страница
+                    preloadedPage = nextPage;
+                    renderMushafPage(nextPage).catch(() => {});
                 }
                 if (!sheet) return;
                 const progress = Math.min(1, Math.abs(dx) / Math.max(120, window.innerWidth * 0.45));
                 setLive(progress, direction);
             }
         }
-
         function onEnd() {
             if (!dragging) return;
             dragging = false;
             if (!sheet) return;
-            const threshold = Math.max(60, window.innerWidth * 0.18);
+            const threshold = Math.max(55, window.innerWidth * 0.16);
             const forward = direction === 1;
+            const prevPage = currentMushafPage - direction;
             if (Math.abs(dx) > threshold) {
                 finishTurn(forward);
             } else {
-                sheet.style.transition = 'transform .25s ease-out';
+                sheet.style.transition = 'transform .24s ease-out';
                 setLive(0, direction);
-                setTimeout(removeSheet, 250);
+                setTimeout(async () => {
+                    if (preloadedPage && prevPage >= 1 && prevPage <= 604) {
+                        await renderMushafPage(prevPage);
+                    }
+                    removeSheet();
+                    preloadedPage = 0;
+                }, 240);
             }
             dx = 0; direction = 0;
         }
@@ -1248,6 +1262,7 @@
         });
         window.addEventListener('mouseup', () => { if (dragging) onEnd(); });
     })();
+
 
     function setBookLayoutMode(mode) {
         const resumeAuto = autoScrollOn;
