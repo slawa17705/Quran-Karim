@@ -639,9 +639,11 @@
 
         const promise = (async () => {
             const sources = [
+                { ar: 'https://raw.githubusercontent' + '.com/fawazahmed0/quran-api/1/editions/ara-quranuthmani/' + n, ru: 'https://raw.githubusercontent' + '.com/fawazahmed0/quran-api/1/editions/rus-magomednuriosman/' + n, cloud: false },
                 { ar: 'https://cdn.jsdelivr' + '.net/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + n, ru: 'https://cdn.jsdelivr' + '.net/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + n, cloud: false },
                 { ar: 'https://api.alquran' + '.cloud/v1/surah/' + n + '/quran-uthmani', ru: 'https://api.alquran' + '.cloud/v1/surah/' + n + '/ru.osmanov', cloud: true }
             ];
+
 
 
             async function getJson(url) {
