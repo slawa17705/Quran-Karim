@@ -7,13 +7,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install librsvg
-        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
-      - name: Convert icon.svg to PNG
+      - name: Render PNG via Chrome Headless
         run: |
-          rsvg-convert -w 512 -h 512 icon.svg -o icon-512.png
-          rsvg-convert -w 192 -h 192 icon.svg -o icon-192.png
-          rsvg-convert -w 1024 -h 1024 icon.svg -o icon-1024.png
+          cat << 'EOF' > render.html
+          <!DOCTYPE html>
+          <html><body style="margin:0;background:#031c14;">
+          <img id="i" src="./icon.svg" style="width:100vw;height:100vh;display:block;">
+          </body></html>
+          EOF
+          google-chrome --headless --no-sandbox --disable-gpu --window-size=1024,1024 --screenshot=icon-1024.png render.html
+          google-chrome --headless --no-sandbox --disable-gpu --window-size=512,512 --screenshot=icon-512.png render.html
+          google-chrome --headless --no-sandbox --disable-gpu --window-size=192,192 --screenshot=icon-192.png render.html
       - name: Upload PNG icons
         uses: actions/upload-artifact@v4
         with:
