@@ -16,7 +16,7 @@
         (function () {
             var link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = 'https://googleapis.com' + '/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap';
+            link.href = 'https://fonts.googleapis' + '.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap';
             document.head.appendChild(link);
         })();
     </script>
@@ -504,8 +504,9 @@
     const DB_NAME = 'koran_majeed_db_v1';
     const STORE_NAME = 'surahs';
     const MUSHAF_PAGE_STORE = 'mushafPages';
-    const MUSHAF_LAYOUT_BASE_URL = 'https://jsdelivr.net' + '/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
-    const MUSHAF_LAYOUT_RAW_URL = 'https://githubusercontent.com' + '/zonetecde/mushaf-layout/3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
+    const MUSHAF_LAYOUT_BASE_URL = 'https://cdn.jsdelivr' + '.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
+    const MUSHAF_LAYOUT_RAW_URL = 'https://raw.githubusercontent' + '.com/zonetecde/mushaf-layout/3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
+
 
     const SURAH_NAMES = [
         "Аль-Фатиха","Аль-Бакара","Али Имран","Ан-Ниса","Аль-Маида","Аль-Анам","Аль-Араф","Аль-Анфаль",
@@ -638,9 +639,10 @@
 
         const promise = (async () => {
             const sources = [
-                { ar: 'https://alquran.cloud' + '/v1/surah/' + n + '/quran-uthmani', ru: 'https://alquran.cloud' + '/v1/surah/' + n + '/ru.osmanov', cloud: true },
-                { ar: 'https://jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + n, ru: 'https://jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + n, cloud: false }
+                { ar: 'https://api.alquran' + '.cloud/v1/surah/' + n + '/quran-uthmani', ru: 'https://api.alquran' + '.cloud/v1/surah/' + n + '/ru.osmanov', cloud: true },
+                { ar: 'https://cdn.jsdelivr' + '.net/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + n, ru: 'https://cdn.jsdelivr' + '.net/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + n, cloud: false }
             ];
+
             async function getJson(url) {
                 const controller = new AbortController();
                 const t = setTimeout(() => controller.abort(), 20000);
@@ -1055,7 +1057,7 @@
 
         const saved = getSavedPlace();
         const qpcFont = 'QPCPage' + page;
-        const cdnFontsBase = 'https://jsdelivr.net' + '/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/';
+        const cdnFontsBase = 'https://cdn.jsdelivr' + '.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/';
         if (!document.getElementById('qpc-shared-fonts')) {
             const s = document.createElement('style');
             s.id = 'qpc-shared-fonts';
@@ -1384,9 +1386,20 @@
     function openTranslation() {
         const panel = $('translation-fullscreen');
         const content = $('translation-content');
+        const scrollBox = $('book-page-scroll');
         if (!panel || !content) return;
         content.innerHTML = '';
-        const blocks = [...document.querySelectorAll('#book-ayahs-container .ayah-block')];
+        let blocks = [...document.querySelectorAll('#book-ayahs-container .ayah-block')];
+        if (bookLayoutMode === 'scroll' && scrollBox) {
+            const viewTop = scrollBox.getBoundingClientRect().top - 100;
+            const viewBottom = scrollBox.getBoundingClientRect().bottom + 200;
+            const visibleBlocks = blocks.filter(b => {
+                const r = b.getBoundingClientRect();
+                return r.bottom >= viewTop && r.top <= viewBottom;
+            });
+            if (visibleBlocks.length) blocks = visibleBlocks;
+        }
+
         if (!blocks.length) {
             content.innerHTML = '<div class="translation-empty">Нет аятов для перевода.</div>';
         } else {
@@ -1422,13 +1435,16 @@
         arFontSize = Math.min(42, arFontSize + 2); ruFontSize = Math.min(23, ruFontSize + 1);
         fullscreenBook?.style.setProperty('--ar-fs', arFontSize + 'px');
         fullscreenBook?.style.setProperty('--ru-fs', ruFontSize + 'px');
+        fitMushafLines();
     });
     
     $('book-font-dec')?.addEventListener('click', () => {
         arFontSize = Math.max(20, arFontSize - 2); ruFontSize = Math.max(13, ruFontSize - 1);
         fullscreenBook?.style.setProperty('--ar-fs', arFontSize + 'px');
         fullscreenBook?.style.setProperty('--ru-fs', ruFontSize + 'px');
+        fitMushafLines();
     });
+
     
     $('book-theme-btn')?.addEventListener('click', () => fullscreenBook?.classList.toggle('night-page'));
 
