@@ -16,7 +16,7 @@
         (function () {
             var link = document.createElement('link');
             link.rel = 'stylesheet';
-            link.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap';
+            link.href = 'https://googleapis.com' + '/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap';
             document.head.appendChild(link);
         })();
     </script>
@@ -183,7 +183,6 @@
                 radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.06), transparent 55%),
                 linear-gradient(180deg, #021a13 0%, #04291e 50%, #01120d 100%);
         }
-
         /* ===== Шапка ===== */
         .book-topbar {
             width: 100%; max-width: 1100px; margin: 0 auto; padding: 8px 10px;
@@ -277,7 +276,14 @@
             transform: translateZ(0); position: relative; z-index: 2;
         }
         .mushaf-line { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: visible; direction: rtl; text-align: center; }
-        .mushaf-line-inner { width: max-content; max-width: none; white-space: nowrap; direction: rtl; text-align: center; font-family: var(--mushaf-page-font, 'Amiri'), 'Amiri', serif; font-size: clamp(17px, min(var(--ar-fs, 27px), 3.8vh), 29px); line-height: 1.12; color: #fde047; text-shadow: 0 0 10px rgba(251, 191, 36, 0.5), 0 0 22px rgba(251, 191, 36, 0.22), 0 1px 0 rgba(0,0,0,.25); transform-origin: center center; }
+        .mushaf-line-inner {
+            width: max-content; max-width: none; white-space: nowrap; direction: rtl; text-align: center;
+            font-family: var(--mushaf-page-font, 'Amiri'), 'Amiri', serif;
+            font-size: var(--ar-fs, 27px);
+            line-height: 1.15; color: #fde047;
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.5), 0 0 22px rgba(251, 191, 36, 0.22), 0 1px 0 rgba(0,0,0,.25);
+            transform-origin: center center;
+        }
         .mushaf-line-heading .mushaf-line-inner { font-family: 'QPCSurahs', serif; font-size: clamp(17px, 2.5vw, 25px); color: #fbbf24; font-weight: 700; padding: 2px 20px; border-bottom: 1px solid rgba(251,191,36,.42); text-shadow: 0 0 12px rgba(251, 191, 36, 0.55); }
         .mushaf-line-basmala .mushaf-line-inner { font-family: 'QPC2Basmala', serif; font-size: clamp(20px, 3vw, 29px); color: #fcd34d; text-shadow: 0 0 14px rgba(251, 191, 36, 0.6), 0 0 30px rgba(251, 191, 36, 0.3); }
         .mushaf-ayah { cursor: pointer; border-radius: 4px; transition: background .18s ease, color .18s ease; }
@@ -299,7 +305,7 @@
             border-radius: 4px 14px 14px 4px;
             background:
                 radial-gradient(ellipse at center, rgba(16, 185, 129, 0.22) 0%, transparent 68%),
-                radial-gradient(circle at 20% 15%, rgba(251, 191, 36, 0.10) 0%, transparent 50%),
+                                radial-gradient(circle at 20% 15%, rgba(251, 191, 36, 0.10) 0%, transparent 50%),
                 linear-gradient(180deg, #042f22 0%, #064e3b 50%, #03241a 100%);
         }
         .mushaf-live-sheet::after {
@@ -359,7 +365,7 @@
             .book-bottom-bar { padding: 5px 10px; }
             .bar-btn { height: 32px; font-size: 12px; }
             .book-page-scroll { padding: 10px 18px 74px; }
-            .mushaf-line-inner { font-size: clamp(12px, min(var(--ar-fs, 18px), 2.7vh), 20px); line-height: 1; }
+            .mushaf-line-inner { font-size: clamp(14px, calc(var(--ar-fs, 27px) * 0.72), 24px); line-height: 1.05; }
             .mushaf-line-heading .mushaf-line-inner { font-size: clamp(12px, 2.4vh, 18px); }
             .mushaf-line-basmala .mushaf-line-inner { font-size: clamp(14px, 2.8vh, 20px); }
         }
@@ -382,7 +388,7 @@
         }
     </style>
 </head>
-<body>
+    <body>
 
 <div id="grid-home">
     <div id="install-bar" role="region" aria-label="Установка приложения">
@@ -490,7 +496,6 @@
         </div>
     </div>
 </div>
-
 <script>
 (function () {
     'use strict';
@@ -499,9 +504,9 @@
     const DB_NAME = 'koran_majeed_db_v1';
     const STORE_NAME = 'surahs';
     const MUSHAF_PAGE_STORE = 'mushafPages';
-    const MUSHAF_LAYOUT_BASE_URL = 'https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
-    const MUSHAF_LAYOUT_RAW_URL = 'https://raw.githubusercontent.com/zonetecde/mushaf-layout/3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
-    
+    const MUSHAF_LAYOUT_BASE_URL = 'https://jsdelivr.net' + '/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
+    const MUSHAF_LAYOUT_RAW_URL = 'https://githubusercontent.com' + '/zonetecde/mushaf-layout/3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
+
     const SURAH_NAMES = [
         "Аль-Фатиха","Аль-Бакара","Али Имран","Ан-Ниса","Аль-Маида","Аль-Анам","Аль-Араф","Аль-Анфаль",
         "Ат-Тауба","Йунус","Худ","Йусуф","Ар-Раад","Ибрахим","Аль-Хиджр","Ан-Нахль",
@@ -603,7 +608,7 @@
         }
         return mushafDataPromise;
     }
-    
+
     function getMushafPageForVerse(surahNum, ayahNum) {
         if (!mushafPageMap) return 1;
         const s = Number(surahNum), a = Number(ayahNum);
@@ -614,7 +619,7 @@
         }
         return page;
     }
-    
+
     function getJuzForVerse(surahNum, ayahNum) {
         const s = Number(surahNum), a = Number(ayahNum);
         let juz = 1;
@@ -624,7 +629,6 @@
         }
         return juz;
     }
-
     const inFlightSurahs = new Map();
     async function fetchSurahWithFallback(surahNum) {
         const n = Number(surahNum);
@@ -634,8 +638,8 @@
 
         const promise = (async () => {
             const sources = [
-                { ar: 'https://api.alquran.cloud/v1/surah/' + n + '/quran-uthmani', ru: 'https://api.alquran.cloud/v1/surah/' + n + '/ru.osmanov', cloud: true },
-                { ar: 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + n, ru: 'https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + n, cloud: false }
+                { ar: 'https://alquran.cloud' + '/v1/surah/' + n + '/quran-uthmani', ru: 'https://alquran.cloud' + '/v1/surah/' + n + '/ru.osmanov', cloud: true },
+                { ar: 'https://jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/ara-quranuthmani/' + n, ru: 'https://jsdelivr.net' + '/gh/fawazahmed0/quran-api@1/editions/rus-magomednuriosman/' + n, cloud: false }
             ];
             async function getJson(url) {
                 const controller = new AbortController();
@@ -812,7 +816,6 @@
         refreshBookmarkHighlights();
         showAyahActionBar(s, a, target);
     });
-
     function buildSurahHtmlBlock(surahNum, ayahs, includeDivider) {
         const saved = getSavedPlace();
         const isSavedSurah = saved && Number(saved.surahNum) === Number(surahNum);
@@ -900,6 +903,24 @@
         finally { isAppendingSurah = false; }
     }
 
+    $('book-page-scroll')?.addEventListener('scroll', () => {
+        if (bookLayoutMode !== 'scroll') return;
+        appendNextSurahIfNeeded();
+        const scrollBox = $('book-page-scroll');
+        const boxTop = scrollBox.getBoundingClientRect().top + 80;
+        const blocks = scrollBox.querySelectorAll('.ayah-block[data-surah]');
+        for (const b of blocks) {
+            const r = b.getBoundingClientRect();
+            if (r.bottom >= boxTop) {
+                const s = Number(b.dataset.surah), a = Number(b.dataset.ayah);
+                if (s && a && (s !== currentSurah || a !== currentAyah)) {
+                    currentSurah = s; currentAyah = a; updateTopbar();
+                }
+                break;
+            }
+        }
+    }, { passive: true });
+
     function stopAutoScroll() {
         autoScrollOn = false; autoScrollRunId++;
         if (autoScrollTimer) { cancelAnimationFrame(autoScrollTimer); autoScrollTimer = null; }
@@ -950,7 +971,6 @@
         updateSpeedLabel();
     });
     $('auto-scroll-btn')?.addEventListener('click', () => { if (autoScrollOn) stopAutoScroll(); else startAutoScroll(); });
-
     const inFlightMushafPages = new Map();
     async function fetchMushafPageLayout(pageNum) {
         const page = Math.min(604, Math.max(1, Number(pageNum) || 1));
@@ -983,6 +1003,29 @@
         [pageNum - 1, pageNum + 1].filter(p => p >= 1 && p <= 604).forEach(p => fetchMushafPageLayout(p).catch(() => {}));
     }
 
+    function fitMushafLines() {
+        if (bookLayoutMode !== 'paged') return;
+        const container = $('book-ayahs-container');
+        if (!container) return;
+        container.querySelectorAll('.mushaf-line:not(.mushaf-line-heading):not(.mushaf-line-basmala)').forEach((line) => {
+            const inner = line.querySelector('.mushaf-line-inner');
+            if (!inner) return;
+            inner.style.transform = 'none';
+            inner.style.fontSize = '';
+            const avail = Math.max(0, line.clientWidth - 12);
+            const nat = inner.scrollWidth;
+            if (nat > avail && avail > 0) {
+                const base = parseFloat(getComputedStyle(inner).fontSize) || 24;
+                inner.style.fontSize = Math.max(12, base * avail / nat) + 'px';
+                const adj = inner.scrollWidth;
+                if (adj > avail) inner.style.transform = 'scaleX(' + Math.max(0.80, avail / adj) + ')';
+            }
+        });
+    }
+    window.addEventListener('resize', () => {
+        if (bookLayoutMode === 'paged') requestAnimationFrame(fitMushafLines);
+    });
+
     async function renderMushafPage(pageNumber, targetSurah = null, targetAyah = null) {
         const req = ++mushafRenderRequest;
         if (bookLayoutMode !== 'paged') return false;
@@ -1012,17 +1055,18 @@
 
         const saved = getSavedPlace();
         const qpcFont = 'QPCPage' + page;
+        const cdnFontsBase = 'https://jsdelivr.net' + '/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/';
         if (!document.getElementById('qpc-shared-fonts')) {
             const s = document.createElement('style');
             s.id = 'qpc-shared-fonts';
-            s.textContent = '@font-face{font-family:"QPC2Basmala";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/QPC2/QPC2BSML.ttf") format("truetype");font-display:block}' +
-                '@font-face{font-family:"QPCSurahs";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/Surahs.ttf") format("truetype");font-display:block}';
+            s.textContent = '@font-face{font-family:"QPC2Basmala";src:url("' + cdnFontsBase + 'QPC2/QPC2BSML.ttf") format("truetype");font-display:block}' +
+                '@font-face{font-family:"QPCSurahs";src:url("' + cdnFontsBase + 'Surahs.ttf") format("truetype");font-display:block}';
             document.head.appendChild(s);
         }
         if (!document.getElementById('qpc-font-' + page)) {
             const s = document.createElement('style');
             s.id = 'qpc-font-' + page;
-            s.textContent = '@font-face{font-family:"' + qpcFont + '";src:url("https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/QPC2/p' + String(page).padStart(3, '0') + '.woff2") format("woff2");font-display:block}';
+            s.textContent = '@font-face{font-family:"' + qpcFont + '";src:url("' + cdnFontsBase + 'QPC2/p' + String(page).padStart(3, '0') + '.woff2") format("woff2");font-display:block}';
             document.head.appendChild(s);
         }
         container.style.setProperty('--mushaf-page-font', '"' + qpcFont + '"');
@@ -1072,46 +1116,34 @@
         if (!document.fonts.check('24px "QPC2Basmala"')) container.querySelectorAll('.mushaf-line-basmala .mushaf-line-inner').forEach(l => { l.textContent = l.dataset.fallback || ''; });
         if (!document.fonts.check('24px "QPCSurahs"')) container.querySelectorAll('.mushaf-line-heading .mushaf-line-inner').forEach(l => { l.textContent = l.dataset.fallback || ''; });
 
-        container.querySelectorAll('.mushaf-line:not(.mushaf-line-heading):not(.mushaf-line-basmala)').forEach((line) => {
-            const inner = line.querySelector('.mushaf-line-inner');
-            if (!inner) return;
-            inner.style.transform = 'none'; inner.style.fontSize = '';
-            const avail = Math.max(0, line.clientWidth - 12);
-            const nat = inner.scrollWidth;
-            if (nat > avail && avail > 0) {
-                const base = parseFloat(getComputedStyle(inner).fontSize) || 24;
-                inner.style.fontSize = Math.max(12, base * avail / nat) + 'px';
-                const adj = inner.scrollWidth;
-                if (adj > avail) inner.style.transform = 'scaleX(' + Math.max(.82, avail / adj) + ')';
-            }
-        });
+        fitMushafLines();
 
         scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0;
         prefetchAdjacentMushafPages(page);
         return true;
     }
-
     (function initMushafSwipe() {
         const scrollBox = $('book-page-scroll');
         if (!scrollBox) return;
-        let dragging = false, startX = 0, startY = 0, dx = 0, sheet = null, direction = 0, turning = false, activeId = null;
+        let dragging = false, startX = 0, startY = 0, dx = 0, sheet = null, direction = 0, turning = false;
 
-        function createSheet() {
+        function createSheet(dir) {
             const container = $('book-ayahs-container');
             if (!container) return null;
             const clone = container.cloneNode(true);
             clone.classList.add('mushaf-live-sheet');
             clone.setAttribute('aria-hidden', 'true');
             clone.style.transformOrigin = 'right center';
-            clone.style.transform = 'rotateY(0deg)';
+            clone.style.transform = dir === 1 ? 'rotateY(0deg)' : 'rotateY(-180deg)';
             scrollBox.appendChild(clone);
             return clone;
         }
-        function setLive(progress) {
+        function setLive(progress, dir) {
             if (!sheet) return;
-            const angle = -progress * 180;
+            const angle = dir === 1 ? (-progress * 180) : (-180 + progress * 180);
             sheet.style.transform = 'rotateY(' + angle + 'deg)';
-            sheet.style.setProperty('--sheet-shade', String(Math.min(1, progress * 1.4)));
+            const shade = dir === 1 ? progress : (1 - progress);
+            sheet.style.setProperty('--sheet-shade', String(Math.min(1, shade * 1.4)));
             sheet.style.boxShadow = '0 0 ' + (20 + progress * 30) + 'px rgba(0,0,0,' + (0.3 + progress * 0.4) + '), 0 0 22px rgba(251,191,36,' + (0.12 + progress * 0.2) + ')';
         }
         function removeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
@@ -1119,61 +1151,76 @@
         async function finishTurn(forward) {
             if (turning) { removeSheet(); return; }
             turning = true;
+            const dir = forward ? 1 : -1;
             try {
                 if (sheet) {
                     sheet.style.transition = 'transform .32s cubic-bezier(.42,.02,.28,1)';
-                    setLive(1);
+                    setLive(1, dir);
                     await new Promise(r => setTimeout(r, 320));
                 }
                 removeSheet();
-                const nextPage = currentMushafPage + (forward ? 1 : -1);
+                const nextPage = currentMushafPage + dir;
                 if (nextPage >= 1 && nextPage <= 604) await renderMushafPage(nextPage);
             } finally { turning = false; }
         }
 
-        scrollBox.addEventListener('pointerdown', (e) => {
+        function onStart(x, y, target) {
             if (bookLayoutMode !== 'paged' || turning) return;
-            if (e.target.closest('button, select, input, #ayah-action-bar')) return;
-            if (e.button !== undefined && e.button !== 0) return;
-            activeId = e.pointerId;
-            dragging = true; startX = e.clientX; startY = e.clientY; dx = 0; direction = 0;
-        }, { capture: true });
-
-        scrollBox.addEventListener('pointermove', (e) => {
+            if (target.closest('button, select, input, #ayah-action-bar')) return;
+            dragging = true; startX = x; startY = y; dx = 0; direction = 0;
+        }
+        function onMove(x, y, preventFn) {
             if (!dragging || bookLayoutMode !== 'paged' || turning) return;
-            if (e.pointerId !== activeId) return;
-            dx = e.clientX - startX;
-            const dy = e.clientY - startY;
+            dx = x - startX;
+            const dy = y - startY;
             if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
             if (Math.abs(dy) > Math.abs(dx) * 1.5) { if (!sheet) dragging = false; return; }
             if (Math.abs(dx) > 8) {
-                e.preventDefault();
-                if (!sheet) sheet = createSheet();
+                if (preventFn) preventFn();
+                const newDir = dx < 0 ? 1 : -1;
+                if ((newDir === 1 && currentMushafPage >= 604) || (newDir === -1 && currentMushafPage <= 1)) return;
+                if (!sheet || direction !== newDir) {
+                    removeSheet();
+                    direction = newDir;
+                    sheet = createSheet(direction);
+                }
                 if (!sheet) return;
-                direction = dx < 0 ? 1 : -1; // влево → следующая (справа налево)
                 const progress = Math.min(1, Math.abs(dx) / Math.max(140, window.innerWidth * 0.5));
-                setLive(progress);
+                setLive(progress, direction);
             }
-        }, { capture: true, passive: false });
-
-        function endSwipe(e) {
+        }
+        function onEnd() {
             if (!dragging) return;
-            if (e && e.pointerId !== undefined && e.pointerId !== activeId) return;
-            dragging = false; activeId = null;
+            dragging = false;
             if (!sheet) return;
             const threshold = Math.max(60, window.innerWidth * 0.18);
             const forward = direction === 1;
-            const success = Math.abs(dx) > threshold;
-            if (success) finishTurn(forward);
-            else {
+            if (Math.abs(dx) > threshold) {
+                finishTurn(forward);
+            } else {
                 sheet.style.transition = 'transform .25s ease-out';
-                setLive(0);
-                setTimeout(() => { removeSheet(); }, 250);
+                setLive(0, direction);
+                setTimeout(removeSheet, 250);
             }
             dx = 0; direction = 0;
         }
-        scrollBox.addEventListener('pointerup', endSwipe, { capture: true });
-        scrollBox.addEventListener('pointercancel', endSwipe, { capture: true });
+
+        scrollBox.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+        }, { passive: true });
+        scrollBox.addEventListener('touchmove', (e) => {
+            if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault());
+        }, { passive: false });
+        scrollBox.addEventListener('touchend', onEnd, { passive: true });
+        scrollBox.addEventListener('touchcancel', onEnd, { passive: true });
+
+        scrollBox.addEventListener('mousedown', (e) => {
+            if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
+        });
+        window.addEventListener('mousemove', (e) => {
+            if (dragging) onMove(e.clientX, e.clientY, () => e.preventDefault());
+        });
+        window.addEventListener('mouseup', () => { if (dragging) onEnd(); });
     })();
 
     function setBookLayoutMode(mode) {
@@ -1263,25 +1310,36 @@
             function step(now) {
                 if (activeId === null || completed) return;
                 miniBook.classList.add('hold-active');
-                const pct = Math.min(100, ((now - startTime) / 3000) * 100);
-                const ff = $('hold-progress-fill'); if (ff) ff.style.width = pct + '%';
-                if (pct >= 100) { completed = true; clear(); openFullscreenBook(); return; }
+                              const pct = Math.min(100, ((now - startTime) / 3000) * 100);
+                const ff = $('hold-progress-fill'); 
+                if (ff) ff.style.width = pct + '%';
+                
+                if (pct >= 100) { 
+                    completed = true; 
+                    clear(); 
+                    openFullscreenBook(); 
+                    return; 
+                }
                 rafId = requestAnimationFrame(step);
             }
             rafId = requestAnimationFrame(step);
         });
+        
         miniBook.addEventListener('pointermove', (e) => {
             if (activeId === null || e.pointerId !== activeId) return;
             if (Math.hypot(e.clientX - sx, e.clientY - sy) > 40) clear();
         });
+        
         miniBook.addEventListener('pointerup', (e) => {
             if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
             clear();
         });
+        
         miniBook.addEventListener('pointercancel', (e) => {
             if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
             clear();
         });
+        
         miniBook.addEventListener('contextmenu', (e) => { if (activeId !== null) e.preventDefault(); });
     })();
 
@@ -1314,10 +1372,12 @@
         panel.style.display = 'flex';
         panel.setAttribute('aria-hidden', 'false');
     }
+    
     function closeSurahList() {
         const panel = $('surah-list-panel');
         if (panel) { panel.style.display = 'none'; panel.setAttribute('aria-hidden', 'true'); }
     }
+    
     $('surah-list-btn')?.addEventListener('click', async () => { await loadMushafData().catch(() => {}); openSurahList(); });
     $('surah-list-close-btn')?.addEventListener('click', closeSurahList);
 
@@ -1348,10 +1408,12 @@
         panel.setAttribute('aria-hidden', 'false');
         $('translation-close-btn')?.focus();
     }
+    
     function closeTranslation() {
         const panel = $('translation-fullscreen');
         if (panel) { panel.style.display = 'none'; panel.setAttribute('aria-hidden', 'true'); }
     }
+    
     $('book-translation-btn')?.addEventListener('click', openTranslation);
     $('translation-close-btn')?.addEventListener('click', closeTranslation);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeTranslation(); closeSurahList(); hideAyahActionBar(); } });
@@ -1361,11 +1423,13 @@
         fullscreenBook?.style.setProperty('--ar-fs', arFontSize + 'px');
         fullscreenBook?.style.setProperty('--ru-fs', ruFontSize + 'px');
     });
+    
     $('book-font-dec')?.addEventListener('click', () => {
         arFontSize = Math.max(20, arFontSize - 2); ruFontSize = Math.max(13, ruFontSize - 1);
         fullscreenBook?.style.setProperty('--ar-fs', arFontSize + 'px');
         fullscreenBook?.style.setProperty('--ru-fs', ruFontSize + 'px');
     });
+    
     $('book-theme-btn')?.addEventListener('click', () => fullscreenBook?.classList.toggle('night-page'));
 
     $('prev-surah-btn')?.addEventListener('click', () => { if (currentSurah > 1) loadAndRenderSurah(currentSurah - 1, 1); });
@@ -1395,6 +1459,7 @@
         }
         installBar.classList.add('visible');
     }
+    
     function hideInstallBar() {
         if (installBar) installBar.classList.remove('visible');
     }
@@ -1404,11 +1469,13 @@
         deferredPrompt = e;
         showInstallBar('default');
     });
+    
     window.addEventListener('appinstalled', () => {
         deferredPrompt = null;
         hideInstallBar();
         try { localStorage.setItem('koran_install_dismissed', '1'); } catch (e) {}
     });
+    
     installBtn?.addEventListener('click', async () => {
         if (!deferredPrompt) return;
         deferredPrompt.prompt();
@@ -1416,10 +1483,12 @@
         deferredPrompt = null;
         hideInstallBar();
     });
+    
     installClose?.addEventListener('click', () => {
         hideInstallBar();
         try { localStorage.setItem('koran_install_dismissed', '1'); } catch (e) {}
     });
+    
     if (isIOS && !isStandalone && !installDismissed) {
         setTimeout(() => showInstallBar('ios'), 1200);
     }
@@ -1431,3 +1500,5 @@
 </script>
 </body>
 </html>
+
+
