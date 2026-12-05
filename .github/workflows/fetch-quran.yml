@@ -6,40 +6,49 @@ jobs:
   download:
     runs-on: ubuntu-latest
     steps:
-      - name: Fetch 114 surahs (Arabic + Osmanov)
+      - name: Fetch 114 surahs from GitHub mirror
         run: |
           python3 - << 'EOF'
           import urllib.request, json, os, re, concurrent.futures
 
           os.makedirs('surahs', exist_ok=True)
-          def fetch_one(n):
-              url_ar = f"https://alquran.cloud{n}/quran-uthmani"
-              url_ru = f"https://alquran.cloud{n}/ru.osmanov"
-              for _ in range(4):
-                  try:
-                      with urllib.request.urlopen(url_ar, timeout=10) as r:
-                          ar_data = json.loads(r.read().decode('utf-8'))['data']['ayahs']
-                      with urllib.request.urlopen(url_ru, timeout=10) as r:
-                          ru_data = json.loads(r.read().decode('utf-8'))['data']['ayahs']
-                      out = []
-                      for idx, a in enumerate(ar_data):
-                          raw_ru = ru_data[idx]['text'].strip()
-                          notes = [m.strip() for m in re.findall(r'\[([^\]]+)\]', raw_ru)]
-                          clean_ru = re.sub(r'\s{2,}', ' ', re.sub(r'\[([^\]]+)\]', '', raw_ru)).strip()
-                          out.append({
-                              "num": a['numberInSurah'],
-                              "ar": a['text'],
-                              "ru": clean_ru or raw_ru,
-                              "note": " • ".join(notes)
-                          })
-                      with open(f"surahs/{n}.json", "w", encoding="utf-8") as f:
-                          json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
-                      return
-                  except Exception:
-                      pass
+          req_headers = {'User-Agent': 'Mozilla/5.0'}
 
-          with concurrent.futures.ThreadPoolExecutor(max_workers=10) as ex:
+          def get_json(url):
+              req = urllib.request.Request(url, headers=req_headers)
+              with urllib.request.urlopen(req, timeout=15) as r:
+                  return json.loads(r.read().decode('utf-8'))
+
+          def fetch_one(n):
+              # Берем с активной ветки main репозитория fawazahmed0/quran-api
+              url_ar = f"https://githubusercontent.com{n}.json"
+              url_ru = f"https://githubusercontent.com{n}.json"
+              try:
+                  ar_json = get_json(url_ar)
+                  ru_json = get_json(url_ru)
+                  ar_list = ar_json.get('chapter', [])
+                  ru_list = ru_json.get('chapter', [])
+                  if not ar_list or len(ar_list) != len(ru_list):
+                      return
+                  out = []
+                  for idx, a in enumerate(ar_list):
+                      raw_ru = str(ru_list[idx].get('text', '')).strip()
+                      notes = [m.strip() for m in re.findall(r'\[([^\]]+)\]', raw_ru)]
+                      clean_ru = re.sub(r'\s{2,}', ' ', re.sub(r'\[([^\]]+)\]', '', raw_ru)).strip()
+                      out.append({
+                          "num": int(a.get('verse', idx + 1)),
+                          "ar": a.get('text', ''),
+                          "ru": clean_ru or raw_ru,
+                          "note": " • ".join(notes)
+                      })
+                  with open(f"surahs/{n}.json", "w", encoding="utf-8") as f:
+                      json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+              except Exception as e:
+                  print(f"Err {n}: {e}")
+
+          with concurrent.futures.ThreadPoolExecutor(max_workers=12) as ex:
               list(ex.map(fetch_one, range(1, 115)))
+          print("Total files:", len(os.listdir('surahs')))
           EOF
       - name: Upload surahs archive
         uses: actions/upload-artifact@v4
