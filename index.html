@@ -1121,11 +1121,7 @@
             }).join('');
         });
 
-        }).join('');
 
-        container.classList.add('mushaf-page');
-        container.style.setProperty('--mushaf-line-count', String(pageData.lines.length));
-        container.innerHTML = linesHtml + '<div class="mushaf-verse-data" aria-hidden="true">' + hidden + '</div>';
         bindAyahTapHandlers(container);
 
         const fontLoads = [document.fonts.load('24px "' + qpcFont + '"')];
