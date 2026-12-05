@@ -370,7 +370,19 @@
             .mushaf-line-basmala .mushaf-line-inner { font-size: clamp(14px, 2.8vh, 20px); }
         }
         @media (min-width: 768px) and (min-height: 600px) {
+            #book-page-scroll.book-paged {
+                width: var(--mushaf-desk-w, 300px);
+                max-width: calc(100vw - 32px);
+                height: var(--mushaf-desk-h, 600px);
+                max-height: calc(100dvh - 118px);
+                flex: 0 0 auto;
+                margin: auto;
+                border-radius: 16px;
+                border: 1.5px solid rgba(251, 191, 36, 0.5);
+                padding: 14px 16px 16px;
+            }
             #grid-home { max-width: 1280px; padding: 18px 24px; gap: 10px; }
+
             .grid-cell { margin: 0; border-radius: 22px; }
             #mini-koran-book { width: clamp(190px, 23vmin, 260px); height: clamp(255px, 31vmin, 345px); border-radius: 8px 20px 20px 8px; border-width: 3px; padding: 16px 14px; }
             .book-spine { width: 15px; }
