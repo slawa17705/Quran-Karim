@@ -5,76 +5,136 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#031c14">
+    <meta name="format-detection" content="telephone=no">
     <title>Священный Коран — перевод Османова</title>
     <link rel="manifest" href="./manifest.json">
     <link rel="icon" type="image/svg+xml" href="./icon.svg">
     <link rel="apple-touch-icon" href="./Othericon.svg">
     <script>
         (function () {
-            const link = document.createElement('link');
+            var link = document.createElement('link');
             link.rel = 'stylesheet';
             link.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&display=swap';
             document.head.appendChild(link);
         })();
     </script>
     <style>
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        /* ===== Базовое ===== */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
         html, body {
-            margin: 0; padding: 0; width: 100%; height: 100dvh;
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            height: 100dvh;
             background: #031c14;
-            color: #fde68a; font-family: 'Inter', system-ui, sans-serif;
+            color: #fde68a;
+            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+            text-size-adjust: 100%;
+            overscroll-behavior: none;
+        }
+        button, select, input {
+            font-family: inherit;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+            outline: none;
+        }
+        button { cursor: pointer; }
+        img, svg { -webkit-user-drag: none; user-drag: none; }
+
+        /* ===== Запрет выделения/копирования ===== */
+        #book-fullscreen, #book-fullscreen *,
+        #translation-fullscreen, #translation-fullscreen *,
+        #surah-list-panel, #surah-list-panel *,
+        #ayah-action-bar, #ayah-action-bar * {
+            -webkit-user-select: none !important;
+            -moz-user-select: none !important;
+            -ms-user-select: none !important;
+            user-select: none !important;
+            -webkit-touch-callout: none !important;
         }
 
         /* ===== Главный экран ===== */
         #grid-home {
-            width: 100%; height: 100dvh;
+            width: 100%; height: 100%; height: 100dvh;
             max-width: 1100px; margin: 0 auto;
             display: grid;
             grid-template-columns: repeat(3, 1fr);
             grid-template-rows: repeat(3, 1fr);
+            padding: max(8px, constant(safe-area-inset-top)) 10px max(8px, constant(safe-area-inset-bottom));
             padding: max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom));
+            background:
+                radial-gradient(circle at 50% 45%, rgba(16, 185, 129, 0.18) 0%, transparent 60%),
+                radial-gradient(circle at 20% 80%, rgba(251, 191, 36, 0.06) 0%, transparent 55%),
+                linear-gradient(180deg, #031c14 0%, #052e22 50%, #02120d 100%);
+            position: relative;
         }
         .grid-cell {
-            border: 1px dashed rgba(52, 211, 153, 0.2);
+            border: 1px dashed rgba(52, 211, 153, 0.18);
             border-radius: 16px; margin: 4px;
             display: flex; align-items: center; justify-content: center;
         }
         .grid-cell.center-cell {
-            border: 1.5px solid rgba(251, 191, 36, 0.45);
-            background: radial-gradient(circle, rgba(16, 185, 129, 0.22) 0%, transparent 75%);
+            border: 1.5px solid rgba(251, 191, 36, 0.5);
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.25) 0%, transparent 75%);
+            box-shadow: inset 0 0 30px rgba(251, 191, 36, 0.06);
         }
+
+        /* ===== Мини-книга ===== */
         #mini-koran-book {
             width: clamp(104px, 24vmin, 156px);
             height: clamp(142px, 32vmin, 212px);
             border-radius: 6px 14px 14px 6px;
-            background: linear-gradient(145deg, #065f46 0%, #047857 45%, #022c22 100%);
+            background:
+                linear-gradient(145deg, rgba(255,255,255,0.08) 0%, transparent 30%),
+                linear-gradient(145deg, #0a7a58 0%, #065f46 35%, #043b2c 70%, #022c22 100%);
             border: 2px solid #fbbf24;
-            box-shadow: -6px 8px 22px rgba(0, 0, 0, 0.8), 0 0 28px rgba(251, 191, 36, 0.4), inset 6px 0 10px rgba(0, 0, 0, 0.5);
+            box-shadow:
+                -6px 8px 22px rgba(0, 0, 0, 0.8),
+                0 0 28px rgba(251, 191, 36, 0.4),
+                inset 6px 0 10px rgba(0, 0, 0, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15);
             display: flex; flex-direction: column;
             align-items: center; justify-content: center;
             padding: 10px 8px; text-align: center;
             cursor: pointer; position: relative;
-            touch-action: none; -webkit-user-select: none; user-select: none;
+            touch-action: none;
+            transition: transform .18s ease, box-shadow .18s ease;
         }
-        #mini-koran-book * { -webkit-user-select: none; user-select: none; }
-        #mini-koran-book.pressing { transform: scale(1.07); box-shadow: 0 0 40px rgba(251, 191, 36, 0.9); }
+        #mini-koran-book.pressing {
+            transform: scale(1.07);
+            box-shadow: 0 0 44px rgba(251, 191, 36, 0.9), 0 0 80px rgba(16, 185, 129, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
         .book-spine {
             position: absolute; left: 0; top: 0; bottom: 0; width: 10px;
-            background: linear-gradient(90deg, #022c22, #10b981, #064e3b);
+            background: linear-gradient(90deg, #022c22, #10b981 40%, #34d399 55%, #064e3b 100%);
             border-right: 1px solid rgba(251, 191, 36, 0.65);
             border-radius: 4px 0 0 4px;
+            box-shadow: inset -1px 0 2px rgba(0,0,0,.5);
         }
         .book-inner-frame {
-            border: 1px solid rgba(253, 230, 138, 0.75);
+            border: 1px solid rgba(253, 230, 138, 0.85);
             border-radius: 4px 10px 10px 4px;
             width: 100%; height: 100%;
             display: flex; flex-direction: column;
             align-items: center; justify-content: center;
             padding: 6px 4px; gap: 5px;
+            box-shadow: inset 0 0 18px rgba(251, 191, 36, 0.08);
         }
-        .book-ar-title { font-family: 'Amiri', serif; font-size: clamp(19px, 4.2vmin, 27px); color: #fde68a; line-height: 1.2; }
+        .book-ar-title { font-family: 'Amiri', serif; font-size: clamp(19px, 4.2vmin, 27px); color: #fde68a; line-height: 1.2; text-shadow: 0 0 10px rgba(251, 191, 36, 0.5); }
         .book-ru-title { font-size: clamp(10px, 2vmin, 13px); font-weight: 800; letter-spacing: 0.9px; text-transform: uppercase; color: #fde68a; }
         #mini-bookmark-tag {
             font-size: 9.5px; color: #fde68a;
@@ -84,322 +144,211 @@
             max-width: 94%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
         }
 
-        /* ===== Полноэкранная книга ===== */
-        #book-fullscreen {
-            position: fixed; inset: 0; z-index: 500;
-            background: linear-gradient(180deg, #042f22 0%, #064e3b 50%, #03241a 100%);
-            color: #fde68a;
-            display: none; flex-direction: column;
-            padding-top: env(safe-area-inset-top);
-            padding-bottom: env(safe-area-inset-bottom);
+        /* ===== Полоса установки ===== */
+        #install-bar {
+            position: fixed; left: 50%; top: 0; transform: translateX(-50%);
+            z-index: 100; display: none; align-items: center; gap: 8px;
+            max-width: calc(100% - 16px);
+            margin-top: max(6px, env(safe-area-inset-top));
+            padding: 7px 8px 7px 14px;
+            background: linear-gradient(180deg, #064e3b 0%, #022c22 100%);
+            border: 1.5px solid #fbbf24; border-radius: 14px;
+            box-shadow: 0 8px 24px rgba(0,0,0,.5), 0 0 18px rgba(251,191,36,.3);
+            color: #fde68a; font-size: 12.5px; font-weight: 700; white-space: nowrap;
         }
-        #book-fullscreen.night-page {
-            background: linear-gradient(180deg, #021a13 0%, #04291e 50%, #01120d 100%);
+        #install-bar.visible { display: flex; }
+        #install-bar.ios-hint { white-space: normal; max-width: 92%; font-size: 12px; line-height: 1.4; }
+        #install-btn {
+            background: #fbbf24; color: #022c22; border: none; border-radius: 9px;
+            padding: 7px 12px; font-weight: 800; font-size: 12.5px; cursor: pointer; flex-shrink: 0;
+        }
+        #install-close {
+            background: transparent; color: #fca5a5; border: 1px solid #7f1d1d;
+            border-radius: 8px; width: 28px; height: 28px; font-size: 15px; cursor: pointer; flex-shrink: 0;
         }
 
-        /* Шапка */
+        /* ===== Книга ===== */
+        #book-fullscreen {
+            position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 500;
+            background:
+                radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.12), transparent 55%),
+                linear-gradient(180deg, #042f22 0%, #064e3b 50%, #03241a 100%);
+            color: #fde68a; display: none; flex-direction: column;
+            padding-top: max(0px, env(safe-area-inset-top));
+            padding-bottom: max(0px, env(safe-area-inset-bottom));
+            transform: translateZ(0);
+        }
+        #book-fullscreen.night-page {
+            background:
+                radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.06), transparent 55%),
+                linear-gradient(180deg, #021a13 0%, #04291e 50%, #01120d 100%);
+        }
+
+        /* ===== Шапка ===== */
         .book-topbar {
-            width: 100%; max-width: 1100px; margin: 0 auto;
-            padding: 8px 10px;
-            background: #022c22;
-            color: #fde68a;
+            width: 100%; max-width: 1100px; margin: 0 auto; padding: 8px 10px;
+            background: linear-gradient(180deg, #064e3b 0%, #022c22 100%); color: #fde68a;
             display: flex; align-items: center; justify-content: space-between; gap: 6px;
             border-bottom: 2px solid #fbbf24;
-            flex-shrink: 0;
+            box-shadow: 0 2px 12px rgba(0,0,0,.35), inset 0 -1px 0 rgba(251,191,36,.25);
+            flex-shrink: 0; position: relative; z-index: 10;
         }
         .topbar-info { min-width: 0; flex: 1 1 auto; }
-        #book-surah-title {
-            font-weight: 800; font-size: 14.5px; color: #fde68a;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        #book-surah-sub { font-size: 11px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #book-surah-title { font-weight: 800; font-size: 14.5px; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #book-surah-sub { font-size: 11px; opacity: 0.88; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .topbar-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
         .bar-btn {
-            height: 36px; padding: 0 9px; border-radius: 9px;
-            border: 1px solid #fbbf24;
-            background: #064e3b; color: #fde68a;
-            font-size: 12px; font-weight: 700; cursor: pointer;
-            white-space: nowrap;
+            height: 36px; padding: 0 9px; border-radius: 9px; border: 1px solid #fbbf24;
+            background: linear-gradient(180deg, #0a7a58 0%, #064e3b 100%); color: #fde68a;
+            font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 1px 3px rgba(0,0,0,.3);
+            transition: background .15s ease, box-shadow .15s ease;
         }
-        .bar-btn:active { background: #0b6b52; }
-        #book-close-btn {
-            background: #7f1d1d; border-color: #fca5a5; color: #fee2e2;
-            font-size: 18px; width: 36px; padding: 0;
-        }
+        .bar-btn:active { background: linear-gradient(180deg, #0b6b52 0%, #05443a 100%); box-shadow: inset 0 2px 4px rgba(0,0,0,.4); }
+        #book-close-btn { background: linear-gradient(180deg, #991b1b 0%, #7f1d1d 100%); border-color: #fca5a5; color: #fee2e2; font-size: 18px; width: 36px; padding: 0; }
 
         /* ===== Лента ===== */
         .book-page-scroll {
             flex: 1; width: 100%; max-width: 960px; margin: 0 auto;
-            overflow-y: auto; padding: 14px 14px 110px;
-            -webkit-overflow-scrolling: touch;
-            -webkit-touch-callout: none;
-            background: rgba(4, 47, 34, 0.85);
-            border-left: 1.5px solid rgba(251, 191, 36, 0.35);
-            border-right: 1.5px solid rgba(251, 191, 36, 0.35);
+            overflow-y: auto; overflow-x: hidden; padding: 14px 14px 110px;
+            -webkit-overflow-scrolling: touch; -webkit-touch-callout: none;
+            background: radial-gradient(ellipse at center, rgba(16, 95, 68, 0.22), transparent 72%), rgba(4, 47, 34, 0.85);
+            border-left: 1.5px solid rgba(251, 191, 36, 0.35); border-right: 1.5px solid rgba(251, 191, 36, 0.35);
+            scrollbar-width: thin; scrollbar-color: rgba(251,191,36,.4) transparent;
         }
+        .book-page-scroll::-webkit-scrollbar { width: 6px; }
+        .book-page-scroll::-webkit-scrollbar-thumb { background: rgba(251,191,36,.4); border-radius: 3px; }
+        .book-page-scroll::-webkit-scrollbar-track { background: transparent; }
+
         .bismillah-header {
-            text-align: center; font-family: 'Amiri', serif;
-            font-size: clamp(28px, 5vw, 38px);
-            color: #fde047;
-            text-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
-            padding: 12px 0 16px;
-            border-bottom: 1.5px solid rgba(251, 191, 36, 0.4);
-            margin-bottom: 14px;
+            text-align: center; font-family: 'Amiri', serif; font-size: clamp(28px, 5vw, 38px);
+            color: #fde047; text-shadow: 0 0 14px rgba(251, 191, 36, 0.55), 0 0 28px rgba(251, 191, 36, 0.25);
+            padding: 12px 0 16px; border-bottom: 1.5px solid rgba(251, 191, 36, 0.4); margin-bottom: 14px;
         }
         .ayah-block {
             padding: 15px 14px; margin-bottom: 12px; border-radius: 16px;
-            background: #053b2c;
+            background: linear-gradient(180deg, #0a5a44 0%, #053b2c 100%);
             border: 1.5px solid rgba(251, 191, 36, 0.42);
-            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
-            cursor: pointer;
-            -webkit-user-select: none; user-select: none;
-            transition: border-color .18s, box-shadow .18s, background .18s;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            cursor: pointer; transition: border-color .18s ease, box-shadow .18s ease, background .18s ease;
         }
-        .ayah-block.saved-ayah {
-            border: 2.5px solid #fde047;
-            background: #065f46;
-            box-shadow: 0 0 24px rgba(253, 224, 71, 0.45);
-        }
-        .ayah-block.holding {
-            border-color: #fde047;
-            box-shadow: 0 0 20px rgba(253, 224, 71, 0.4);
-        }
-        .ayah-meta-row {
-            display: flex; align-items: center; justify-content: space-between;
-            font-size: 12px; color: #fbbf24; font-weight: 700; margin-bottom: 8px;
-        }
-        .ayah-ar-text {
-            font-family: 'Amiri', serif;
-            font-size: var(--ar-fs, clamp(28px, 4.6vw, 36px));
-            line-height: 2.05; text-align: right; direction: rtl;
-            color: #fde047;
-            text-shadow: 0 1px 10px rgba(251, 191, 36, 0.35);
-            margin-bottom: 10px;
-        }
-        .ayah-ru-text {
-            font-size: var(--ru-fs, clamp(16px, 2.3vw, 18.5px));
-            line-height: 1.68;
-            color: #fde68a;
-            font-weight: 500;
-        }
-        .ayah-note-text {
-            margin-top: 9px; padding: 9px 11px; border-radius: 10px;
-            background: #022c22;
-            border-left: 3px solid #fbbf24;
-            font-size: 13.5px; line-height: 1.55;
-            color: #fcd34d;
-        }
+        .ayah-block.saved-ayah { border: 2.5px solid #fde047; background: linear-gradient(180deg, #0b6b52 0%, #065f46 100%); box-shadow: 0 0 24px rgba(253, 224, 71, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+        .ayah-block.selected-ayah { border-color: #fde047; box-shadow: 0 0 20px rgba(253, 224, 71, 0.4); }
+        .ayah-meta-row { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #fbbf24; font-weight: 700; margin-bottom: 8px; }
+        .ayah-ar-text { font-family: 'Amiri', serif; font-size: var(--ar-fs, clamp(28px, 4.6vw, 36px)); line-height: 2.05; text-align: right; direction: rtl; color: #fde047; text-shadow: 0 1px 10px rgba(251, 191, 36, 0.35), 0 0 22px rgba(251, 191, 36, 0.12); margin-bottom: 10px; }
+        .ayah-ru-text { font-size: var(--ru-fs, clamp(16px, 2.3vw, 18.5px)); line-height: 1.68; color: #fde68a; font-weight: 500; display: none; }
+        .ayah-note-text { margin-top: 9px; padding: 9px 11px; border-radius: 10px; background: #022c22; border-left: 3px solid #fbbf24; font-size: 13.5px; line-height: 1.55; color: #fcd34d; }
 
         /* ===== Нижняя панель ===== */
         .book-bottom-bar {
-            position: fixed; left: 50%; transform: translateX(-50%); bottom: 0; z-index: 520;
+            position: fixed; left: 50%; bottom: 0; z-index: 520; transform: translateX(-50%);
             width: 100%; max-width: 1100px;
-            background: #022c22;
-            border-top: 2px solid #fbbf24;
+            background: linear-gradient(180deg, #064e3b 0%, #022c22 100%); border-top: 2px solid #fbbf24;
             padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
             display: flex; align-items: center; justify-content: space-between; gap: 6px; color: #fde68a;
+            box-shadow: 0 -2px 12px rgba(0,0,0,.35);
         }
         .bottom-left { display: flex; align-items: center; gap: 4px; min-width: 0; }
         .speed-group { display: flex; align-items: center; gap: 4px; }
         #speed-label { min-width: 42px; text-align: center; font-weight: 800; font-size: 13px; color: #fbbf24; }
-        #auto-scroll-btn.running { background: #fbbf24; color: #022c22; }
+        #auto-scroll-btn.running { background: linear-gradient(180deg, #fde047 0%, #fbbf24 100%); color: #022c22; box-shadow: 0 0 16px rgba(251,191,36,.6); }
 
         /* ===== Мусхаф ===== */
         #book-page-scroll.book-paged {
-            overflow: hidden !important;
-            direction: ltr;
-            touch-action: none;
-            padding: 8px 14px calc(70px + env(safe-area-inset-bottom));
-            overscroll-behavior: none;
+            overflow: hidden !important; direction: ltr; touch-action: none;
+            padding: 8px 14px calc(70px + env(safe-area-inset-bottom)); overscroll-behavior: none;
             background:
-                radial-gradient(ellipse at center, rgba(16, 185, 129, 0.18), transparent 70%),
-                radial-gradient(circle at 30% 20%, rgba(251, 191, 36, 0.06), transparent 60%),
+                radial-gradient(ellipse at center, rgba(16, 185, 129, 0.20) 0%, transparent 68%),
+                radial-gradient(circle at 25% 20%, rgba(251, 191, 36, 0.08) 0%, transparent 55%),
+                radial-gradient(circle at 75% 85%, rgba(16, 185, 129, 0.10) 0%, transparent 55%),
                 linear-gradient(180deg, #042f22 0%, #064e3b 50%, #03241a 100%);
-            box-shadow: inset 0 0 0 1px rgba(251,191,36,.22), inset 0 0 48px rgba(0,0,0,.25);
+            box-shadow: inset 0 0 0 1px rgba(251,191,36,.25), inset 0 0 60px rgba(0,0,0,.3);
+            perspective: 1800px; position: relative;
+        }
+        #book-page-scroll.book-paged::before {
+            content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+            background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.04), transparent 50%), radial-gradient(ellipse at 50% 100%, rgba(0,0,0,.18), transparent 60%);
         }
         #book-page-scroll.book-paged #book-bismillah { display: none !important; }
         #book-page-scroll.book-paged #book-ayahs-container.mushaf-page {
-            display: grid;
-            width: 100%; height: 100%; min-height: 100%;
+            display: grid; width: 100%; height: 100%; min-height: 100%;
             grid-template-rows: repeat(var(--mushaf-line-count, 15), minmax(0, 1fr));
-            gap: 0; direction: rtl; padding: 0;
-            overflow: hidden;
+            gap: 0; direction: rtl; padding: 0; overflow: hidden;
+            transform: translateZ(0); position: relative; z-index: 2;
         }
-        .mushaf-line {
-            display: flex; align-items: center; justify-content: center;
-            min-width: 0; min-height: 0; overflow: visible;
-            direction: rtl; text-align: center;
-        }
-        .mushaf-line-inner {
-            width: max-content; max-width: none; white-space: nowrap;
-            direction: rtl; text-align: center;
-            font-family: var(--mushaf-page-font, 'Amiri'), 'Amiri', serif;
-            font-size: clamp(17px, min(var(--ar-fs, 27px), 3.8vh), 29px);
-            line-height: 1.12;
-            color: #fde047;
-            text-shadow: 0 0 10px rgba(251, 191, 36, 0.45), 0 0 22px rgba(251, 191, 36, 0.18);
-            transform-origin: center center;
-        }
-        .mushaf-line-heading .mushaf-line-inner {
-            font-family: 'QPCSurahs', serif;
-            font-size: clamp(17px, 2.5vw, 25px);
-            color: #fbbf24; font-weight: 700;
-            padding: 2px 20px; border-bottom: 1px solid rgba(251,191,36,.38);
-            text-shadow: 0 0 12px rgba(251, 191, 36, 0.5);
-        }
-        .mushaf-line-basmala .mushaf-line-inner {
-            font-family: 'QPC2Basmala', serif;
-            font-size: clamp(20px, 3vw, 29px);
-            color: #fcd34d;
-            text-shadow: 0 0 14px rgba(251, 191, 36, 0.55);
-        }
-        .mushaf-ayah { cursor: pointer; border-radius: 4px; transition: background .18s, color .18s; }
-        .mushaf-ayah.is-bookmarked {
-            color: #fff3b0; background: rgba(251,191,36,.14);
-            text-decoration: underline; text-decoration-color: rgba(251,191,36,.7);
-            text-underline-offset: 3px;
-        }
-        .mushaf-ayah.holding { background: rgba(253,224,71,.28); color: #fffbe6; }
+        .mushaf-line { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 0; overflow: visible; direction: rtl; text-align: center; }
+        .mushaf-line-inner { width: max-content; max-width: none; white-space: nowrap; direction: rtl; text-align: center; font-family: var(--mushaf-page-font, 'Amiri'), 'Amiri', serif; font-size: clamp(17px, min(var(--ar-fs, 27px), 3.8vh), 29px); line-height: 1.12; color: #fde047; text-shadow: 0 0 10px rgba(251, 191, 36, 0.5), 0 0 22px rgba(251, 191, 36, 0.22), 0 1px 0 rgba(0,0,0,.25); transform-origin: center center; }
+        .mushaf-line-heading .mushaf-line-inner { font-family: 'QPCSurahs', serif; font-size: clamp(17px, 2.5vw, 25px); color: #fbbf24; font-weight: 700; padding: 2px 20px; border-bottom: 1px solid rgba(251,191,36,.42); text-shadow: 0 0 12px rgba(251, 191, 36, 0.55); }
+        .mushaf-line-basmala .mushaf-line-inner { font-family: 'QPC2Basmala', serif; font-size: clamp(20px, 3vw, 29px); color: #fcd34d; text-shadow: 0 0 14px rgba(251, 191, 36, 0.6), 0 0 30px rgba(251, 191, 36, 0.3); }
+        .mushaf-ayah { cursor: pointer; border-radius: 4px; transition: background .18s ease, color .18s ease; }
+        .mushaf-ayah.is-bookmarked { color: #fff3b0; background: rgba(251,191,36,.16); text-decoration: underline; text-decoration-color: rgba(251,191,36,.75); text-underline-offset: 3px; text-shadow: 0 0 14px rgba(253, 224, 71, 0.6); }
+        .mushaf-ayah.selected-ayah { background: rgba(253,224,71,.26); color: #fffbe6; }
         .mushaf-verse-data { display: none !important; }
-        #book-fullscreen.is-paged #prev-surah-btn,
-        #book-fullscreen.is-paged #next-surah-btn,
-        #book-fullscreen.is-paged #bar-prev-surah-btn,
-        #book-fullscreen.is-paged #bar-next-surah-btn,
-        #book-fullscreen.is-paged #auto-scroll-btn,
-        #book-fullscreen.is-paged .speed-group { display: none !important; }
+        #book-fullscreen.is-paged #prev-surah-btn, #book-fullscreen.is-paged #next-surah-btn,
+        #book-fullscreen.is-paged #bar-prev-surah-btn, #book-fullscreen.is-paged #bar-next-surah-btn,
+        #book-fullscreen.is-paged #auto-scroll-btn, #book-fullscreen.is-paged .speed-group { display: none !important; }
 
-        /* ===== «Живой» свайп + анимация перелистывания ===== */
-        #book-page-scroll { position: relative; perspective: 1800px; }
+        /* ===== Живой лист ===== */
         .mushaf-live-sheet {
-            position: absolute !important; inset: 0 !important;
-            z-index: 20 !important; width: 100% !important; height: 100% !important;
-            max-width: none !important; margin: 0 !important;
+            position: absolute !important; inset: 0 !important; z-index: 20 !important;
+            width: 100% !important; height: 100% !important; max-width: none !important; margin: 0 !important;
             overflow: hidden !important; pointer-events: none !important;
-            transform-style: preserve-3d; backface-visibility: hidden;
-            will-change: transform;
-            box-shadow: 0 0 34px rgba(0,0,0,.55), 0 0 22px rgba(251,191,36,.18);
-            border-left: 1px solid rgba(251,191,36,.55);
-            border-right: 1px solid rgba(251,191,36,.55);
+            transform-style: preserve-3d; backface-visibility: hidden; will-change: transform;
+            box-shadow: 0 0 40px rgba(0,0,0,.6), 0 0 26px rgba(251,191,36,.22), inset 0 0 40px rgba(16,185,129,.08);
+            border-left: 1px solid rgba(251,191,36,.55); border-right: 1px solid rgba(251,191,36,.55);
+            border-radius: 4px 14px 14px 4px;
             background:
-                radial-gradient(ellipse at center, rgba(16, 185, 129, 0.18), transparent 70%),
+                radial-gradient(ellipse at center, rgba(16, 185, 129, 0.22) 0%, transparent 68%),
+                radial-gradient(circle at 20% 15%, rgba(251, 191, 36, 0.10) 0%, transparent 50%),
                 linear-gradient(180deg, #042f22 0%, #064e3b 50%, #03241a 100%);
         }
         .mushaf-live-sheet::after {
             content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
-            background: linear-gradient(90deg, rgba(0,0,0,.42), rgba(255,255,255,.06) 30%, transparent 60%, rgba(251,191,36,.08));
-            opacity: var(--sheet-shade, 0);
+            background: linear-gradient(90deg, rgba(0,0,0,.45), rgba(255,255,255,.08) 28%, transparent 58%, rgba(251,191,36,.10));
+            opacity: var(--sheet-shade, 0); transition: opacity .05s linear;
         }
-        .page-turn-forward { transform-origin: right center; animation: pageTurnForward .62s cubic-bezier(.42,.02,.28,1) forwards; }
-        .page-turn-backward { transform-origin: left center; animation: pageTurnBackward .62s cubic-bezier(.42,.02,.28,1) forwards; }
-        .page-turn-sheet::after {
-            content: ""; position: absolute; inset: 0; z-index: 4; pointer-events: none;
-            transform: rotateY(180deg) translateZ(1px);
-            backface-visibility: hidden;
-            background:
-                linear-gradient(90deg, rgba(25,18,8,.28), transparent 7%, transparent 93%, rgba(25,18,8,.22)),
-                linear-gradient(135deg, #0b3d2e 0%, #0f5c46 42%, #0a3628 100%);
-            border: 1px solid rgba(251,191,36,.35);
-            box-shadow: inset 0 0 22px rgba(0,0,0,.35), inset 0 0 40px rgba(251,191,36,.08);
-        }
-        @keyframes pageTurnForward {
-            0%   { transform: rotateY(0deg)   scale(1);    filter: brightness(1); }
-            30%  { transform: rotateY(38deg)  scale(.995); filter: brightness(.9); }
-            60%  { transform: rotateY(108deg) scale(.985); filter: brightness(.76); }
-            100% { transform: rotateY(180deg) scale(.98);  filter: brightness(.92); }
-        }
-        @keyframes pageTurnBackward {
-            0%   { transform: rotateY(0deg)    scale(1);    filter: brightness(1); }
-            30%  { transform: rotateY(-38deg)  scale(.995); filter: brightness(.9); }
-            60%  { transform: rotateY(-108deg) scale(.985); filter: brightness(.76); }
-            100% { transform: rotateY(-180deg) scale(.98);  filter: brightness(.92); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .page-turn-forward, .page-turn-backward { animation-duration: .01ms; }
+        .mushaf-live-sheet::before {
+            content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 8px;
+            background: linear-gradient(90deg, transparent, rgba(251,191,36,.35)); z-index: 5; pointer-events: none;
         }
 
         /* ===== Оверлеи ===== */
-        #hold-ring-overlay {
-            position: fixed; inset: 0; z-index: 9999; pointer-events: none;
-            display: none; align-items: center; justify-content: center;
-            background: rgba(0, 0, 0, 0.5);
-        }
-        .hold-ring-box {
-            background: #022c22; border: 2px solid #fbbf24;
-            border-radius: 20px; padding: 18px 24px; text-align: center; color: #fde68a;
-            min-width: 220px;
-        }
+        #hold-ring-overlay { position: fixed; inset: 0; z-index: 9999; pointer-events: none; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.5); }
+        .hold-ring-box { background: #022c22; border: 2px solid #fbbf24; border-radius: 20px; padding: 18px 24px; text-align: center; color: #fde68a; min-width: 220px; box-shadow: 0 0 30px rgba(251,191,36,.4); }
         .hold-progress-track { width: 180px; height: 8px; background: rgba(255, 255, 255, 0.15); border-radius: 999px; overflow: hidden; margin: 10px auto 0; }
         #hold-progress-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #10b981, #fbbf24); }
 
-        #save-ayah-toast {
-            position: fixed; left: 50%; bottom: 80px; transform: translateX(-50%); z-index: 600;
-            background: #022c22; border: 2px solid #fbbf24; color: #fde68a;
-            padding: 10px 14px; border-radius: 14px; display: none;
-            align-items: center; gap: 10px; white-space: nowrap;
-        }
+        /* ===== Панель аята ===== */
+        #ayah-action-bar { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); z-index: 700; display: none; align-items: center; gap: 10px; background: linear-gradient(180deg, #064e3b 0%, #022c22 100%); border: 2px solid #fbbf24; color: #fde68a; padding: 8px 10px 8px 14px; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.55), 0 0 22px rgba(251,191,36,.35); white-space: nowrap; max-width: calc(100% - 24px); }
+        #ayah-action-bar.visible { display: flex; }
+        #ayah-action-label { font-size: 13px; font-weight: 800; color: #fbbf24; }
+        #ayah-save-btn { background: linear-gradient(180deg, #fde047 0%, #fbbf24 100%); color: #022c22; border: none; border-radius: 9px; padding: 7px 12px; font-weight: 800; font-size: 12.5px; cursor: pointer; box-shadow: 0 2px 8px rgba(251,191,36,.4); }
+        #ayah-save-btn.saved { background: linear-gradient(180deg, #0b6b52 0%, #065f46 100%); color: #fde047; border: 1px solid #fde047; }
+        #ayah-action-close { background: transparent; color: #fca5a5; border: 1px solid #7f1d1d; border-radius: 8px; width: 30px; height: 30px; font-size: 16px; cursor: pointer; }
 
-        /* ===== Панель перевода ===== */
-        #translation-fullscreen {
-            position: fixed; inset: 0; z-index: 800; display: none;
-            flex-direction: column; padding-top: env(safe-area-inset-top);
-            padding-bottom: env(safe-area-inset-bottom);
-            background: linear-gradient(180deg, #042f22, #021a13);
-            color: #fde68a;
-        }
-        .translation-topbar {
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 12px; padding: 12px 14px;
-            border-bottom: 2px solid #fbbf24; background: #022c22;
-        }
-        #translation-content {
-            flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
-            padding: 14px 14px 28px; max-width: 960px; width: 100%; margin: 0 auto;
-        }
-        .translation-entry {
-            padding: 14px; margin: 0 0 12px; border-radius: 14px;
-            border: 1px solid rgba(251,191,36,.4); background: rgba(5,59,44,.88);
-        }
+        /* ===== Перевод ===== */
+        #translation-fullscreen { position: fixed; inset: 0; z-index: 800; display: none; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.10), transparent 55%), linear-gradient(180deg, #042f22, #021a13); color: #fde68a; }
+        .translation-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 2px solid #fbbf24; background: linear-gradient(180deg, #064e3b 0%, #022c22 100%); }
+        #translation-content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 14px 14px 28px; max-width: 960px; width: 100%; margin: 0 auto; }
+        .translation-entry { padding: 14px; margin: 0 0 12px; border-radius: 14px; border: 1px solid rgba(251,191,36,.4); background: linear-gradient(180deg, #0a5a44 0%, #053b2c 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.08); }
         .translation-entry-title { color: #fbbf24; font-size: 12px; font-weight: 800; margin-bottom: 8px; }
         .translation-entry-text { color: #fde68a; font-size: 17px; line-height: 1.75; white-space: pre-wrap; }
         .translation-empty { padding: 30px 10px; text-align: center; opacity: .8; }
 
         /* ===== Список сур ===== */
-        #surah-list-panel {
-            position: fixed; inset: 0; z-index: 900; display: none;
-            flex-direction: column; padding-top: env(safe-area-inset-top);
-            padding-bottom: env(safe-area-inset-bottom);
-            background: linear-gradient(180deg, #042f22, #021a13);
-            color: #fde68a;
-        }
-        .surah-list-topbar {
-            display: flex; align-items: center; justify-content: space-between;
-            gap: 12px; padding: 12px 14px;
-            border-bottom: 2px solid #fbbf24; background: #022c22;
-        }
-        #surah-list-content {
-            flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
-            padding: 8px 10px 24px; max-width: 760px; width: 100%; margin: 0 auto;
-        }
-        .surah-list-item {
-            display: flex; align-items: center; gap: 12px;
-            padding: 12px 14px; margin-bottom: 6px; border-radius: 12px;
-            border: 1px solid rgba(251,191,36,.28);
-            background: rgba(5,59,44,.78);
-            cursor: pointer;
-        }
-        .surah-list-item:active { background: #065f46; }
+        #surah-list-panel { position: fixed; inset: 0; z-index: 900; display: none; flex-direction: column; padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); background: radial-gradient(circle at 50% 0%, rgba(16, 185, 129, 0.10), transparent 55%), linear-gradient(180deg, #042f22, #021a13); color: #fde68a; }
+        .surah-list-topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-bottom: 2px solid #fbbf24; background: linear-gradient(180deg, #064e3b 0%, #022c22 100%); }
+        #surah-list-content { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 10px 24px; max-width: 760px; width: 100%; margin: 0 auto; }
+        .surah-list-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 6px; border-radius: 12px; border: 1px solid rgba(251,191,36,.28); background: linear-gradient(180deg, #0a5a44 0%, #053b2c 100%); cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+        .surah-list-item:active { background: linear-gradient(180deg, #0b6b52 0%, #065f46 100%); }
         .surah-list-item.current { border-color: #fde047; box-shadow: 0 0 14px rgba(253,224,71,.35); }
-        .surah-num {
-            flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            background: #022c22; border: 1px solid #fbbf24;
-            color: #fde047; font-weight: 800; font-size: 13px;
-        }
+        .surah-num { flex-shrink: 0; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #022c22; border: 1px solid #fbbf24; color: #fde047; font-weight: 800; font-size: 13px; box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
         .surah-meta { min-width: 0; flex: 1; }
         .surah-meta-name { font-weight: 700; font-size: 14.5px; color: #fde68a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .surah-meta-sub { font-size: 11.5px; opacity: .8; }
         .surah-ayah-count { flex-shrink: 0; font-size: 11.5px; color: #fbbf24; font-weight: 700; }
 
+        /* ===== Адаптив ===== */
         @media (orientation: landscape) and (max-height: 540px) {
             #grid-home { padding: 4px 16px; }
             .grid-cell { margin: 2px; border-radius: 10px; }
@@ -417,13 +366,7 @@
         @media (min-width: 768px) and (min-height: 600px) {
             #grid-home { max-width: 1280px; padding: 18px 24px; gap: 10px; }
             .grid-cell { margin: 0; border-radius: 22px; }
-            #mini-koran-book {
-                width: clamp(190px, 23vmin, 260px);
-                height: clamp(255px, 31vmin, 345px);
-                border-radius: 8px 20px 20px 8px;
-                border-width: 3px;
-                padding: 16px 14px;
-            }
+            #mini-koran-book { width: clamp(190px, 23vmin, 260px); height: clamp(255px, 31vmin, 345px); border-radius: 8px 20px 20px 8px; border-width: 3px; padding: 16px 14px; }
             .book-spine { width: 15px; }
             .book-inner-frame { border-width: 1.5px; border-radius: 6px 14px 14px 6px; padding: 12px 10px; gap: 10px; }
             .book-ar-title { font-size: clamp(28px, 4vmin, 38px); }
@@ -437,20 +380,17 @@
             #book-translation-btn { padding: 0 7px; }
             .book-bottom-bar { padding: 7px 6px calc(7px + env(safe-area-inset-bottom)); gap: 4px; }
         }
-        #book-page-scroll.book-paged::-webkit-scrollbar { display: none; }
-        #book-page-scroll.book-paged { scrollbar-width: none; }
-        #book-page-scroll .ayah-block, #book-page-scroll .ayah-block * {
-            -webkit-user-select: none !important; user-select: none !important;
-            -webkit-touch-callout: none !important;
-        }
-        .hold-active, .hold-active * { -webkit-user-select: none !important; user-select: none !important; }
-        .hold-active { -webkit-touch-callout: none !important; }
     </style>
 </head>
 <body>
 
-<!-- Главный экран -->
 <div id="grid-home">
+    <div id="install-bar" role="region" aria-label="Установка приложения">
+        <span id="install-text">Установить приложение</span>
+        <button type="button" id="install-btn">Установить</button>
+        <button type="button" id="install-close" aria-label="Скрыть">×</button>
+    </div>
+
     <div class="grid-cell" data-cell="1"></div>
     <div class="grid-cell" data-cell="2"></div>
     <div class="grid-cell" data-cell="3"></div>
@@ -476,7 +416,6 @@
     <div class="grid-cell" data-cell="9"></div>
 </div>
 
-<!-- Полноэкранная книга -->
 <div id="book-fullscreen">
     <div class="book-topbar">
         <div class="topbar-info">
@@ -487,6 +426,7 @@
             <button type="button" id="book-translation-btn" class="bar-btn" title="Перевод Османова для этой страницы">Перевод</button>
             <button type="button" id="book-layout-btn" class="bar-btn" title="Переключить на вид мусхаф">Мусхаф</button>
             <button type="button" id="surah-list-btn" class="bar-btn" title="Список сур" aria-label="Список сур">☰ Суры</button>
+            <button type="button" id="bookmark-current-btn" class="bar-btn" title="Сохранить текущий аят" aria-label="Сохранить текущий аят">🔖</button>
             <button type="button" id="book-close-btn" class="bar-btn" title="Закрыть книгу" aria-label="Закрыть книгу">×</button>
         </div>
     </div>
@@ -494,7 +434,6 @@
     <div class="book-page-scroll" id="book-page-scroll">
         <div id="book-bismillah" class="bismillah-header">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div id="book-ayahs-container"></div>
-
         <div style="display:flex;justify-content:space-between;gap:10px;margin-top:20px;">
             <button type="button" id="prev-surah-btn" class="bar-btn" style="flex:1;height:42px;">← Предыдущая сура</button>
             <button type="button" id="next-surah-btn" class="bar-btn" style="flex:1;height:42px;">Следующая сура →</button>
@@ -518,7 +457,12 @@
     </div>
 </div>
 
-<!-- Панель перевода -->
+<div id="ayah-action-bar" role="dialog" aria-hidden="true">
+    <div id="ayah-action-label">Аят 1:1</div>
+    <button type="button" id="ayah-save-btn">🔖 Сохранить</button>
+    <button type="button" id="ayah-action-close" aria-label="Закрыть">×</button>
+</div>
+
 <div id="translation-fullscreen" aria-hidden="true">
     <div class="translation-topbar">
         <div>
@@ -530,7 +474,6 @@
     <div id="translation-content"></div>
 </div>
 
-<!-- Список сур -->
 <div id="surah-list-panel" aria-hidden="true">
     <div class="surah-list-topbar">
         <div style="font-weight:800;font-size:16px;color:#fde68a;">Суры Корана</div>
@@ -539,13 +482,6 @@
     <div id="surah-list-content"></div>
 </div>
 
-<!-- Тост закладки -->
-<div id="save-ayah-toast" role="status" aria-live="polite">
-    <span id="save-ayah-label" style="font-size:13px;font-weight:700;">Сура 1 • Аят 1</span>
-    <button type="button" id="confirm-save-ayah-btn" style="background:#fbbf24;color:#022c22;border:none;border-radius:8px;padding:6px 10px;font-weight:800;font-size:12.5px;cursor:pointer;">🔖 Сохранить место</button>
-</div>
-
-<!-- Индикатор удержания -->
 <div id="hold-ring-overlay">
     <div class="hold-ring-box">
         <div id="hold-ring-text" style="font-weight:800;font-size:15px;">Удерживайте...</div>
@@ -565,7 +501,7 @@
     const MUSHAF_PAGE_STORE = 'mushafPages';
     const MUSHAF_LAYOUT_BASE_URL = 'https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
     const MUSHAF_LAYOUT_RAW_URL = 'https://raw.githubusercontent.com/zonetecde/mushaf-layout/3006b52dda1e8be4272c59b3b4174b415d5c5943/mushaf/QPC2/';
-
+    
     const SURAH_NAMES = [
         "Аль-Фатиха","Аль-Бакара","Али Имран","Ан-Ниса","Аль-Маида","Аль-Анам","Аль-Араф","Аль-Анфаль",
         "Ат-Тауба","Йунус","Худ","Йусуф","Ар-Раад","Ибрахим","Аль-Хиджр","Ан-Нахль",
@@ -584,13 +520,10 @@
         "Аль-Фаляк","Ан-Нас"
     ];
     const surahName = (n) => SURAH_NAMES[Number(n) - 1] || ('Сура ' + n);
-
     const $ = (id) => document.getElementById(id);
-    const quickSelect = null; // в шапке список сур, а не select
 
     let currentSurah = 1;
     let currentAyah = 1;
-    let selectedAyahToSave = null;
     let arFontSize = 27;
     let ruFontSize = 16;
     let autoScrollOn = false;
@@ -606,6 +539,7 @@
     let mushafRenderRequest = 0;
     let loadedMaxSurah = 1;
     let isAppendingSurah = false;
+    let selectedAyahEl = null;
 
     function esc(s) {
         return String(s ?? '')
@@ -613,51 +547,6 @@
             .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
-    async function loadMushafData() {
-        if (mushafPageMap && mushafJuzMap) return true;
-        if (!mushafDataPromise) {
-            mushafDataPromise = (async () => {
-                const [pagesResponse, juzResponse] = await Promise.all([
-                    fetch('./mushaf-pages.json'), fetch('./mushaf-juz.json')
-                ]);
-                if (!pagesResponse.ok || !juzResponse.ok) throw new Error('Нет разметки мусхафа');
-                const [pages, juz] = await Promise.all([pagesResponse.json(), juzResponse.json()]);
-                if (!Array.isArray(pages) || pages.length !== 604 || !Array.isArray(juz) || juz.length !== 30) {
-                    throw new Error('Некорректная разметка');
-                }
-                mushafPageMap = pages.map(e => ({ page: Number(e.page), sura: Number(e.sura), aya: Number(e.aya) }));
-                mushafJuzMap = juz.map(e => ({ juz: Number(e.juz), sura: Number(e.sura), aya: Number(e.aya) }));
-                return true;
-            })().catch((error) => {
-                mushafDataPromise = null; mushafPageMap = null; mushafJuzMap = null;
-                throw error;
-            });
-        }
-        return mushafDataPromise;
-    }
-
-    function getMushafPageForVerse(surahNum, ayahNum) {
-        if (!mushafPageMap) return 1;
-        const s = Number(surahNum), a = Number(ayahNum);
-        let page = 1;
-        for (const entry of mushafPageMap) {
-            if (entry.sura < s || (entry.sura === s && entry.aya <= a)) page = entry.page;
-            else break;
-        }
-        return page;
-    }
-
-    function getJuzForVerse(surahNum, ayahNum) {
-        const s = Number(surahNum), a = Number(ayahNum);
-        let juz = 1;
-        for (const entry of (mushafJuzMap || [])) {
-            if (entry.sura < s || (entry.sura === s && entry.aya <= a)) juz = entry.juz;
-            else break;
-        }
-        return juz;
-    }
-
-    /* ================= IDB ================= */
     function openDB() {
         return new Promise((resolve, reject) => {
             if (!window.indexedDB) return reject(new Error('No IDB'));
@@ -694,7 +583,48 @@
     const getCachedMushafPage = (n) => idbGet(MUSHAF_PAGE_STORE, n);
     const putCachedMushafPage = (n, v) => idbPut(MUSHAF_PAGE_STORE, n, v);
 
-    /* ================= Загрузка суры ================= */
+    async function loadMushafData() {
+        if (mushafPageMap && mushafJuzMap) return true;
+        if (!mushafDataPromise) {
+            mushafDataPromise = (async () => {
+                const [pagesResponse, juzResponse] = await Promise.all([
+                    fetch('./mushaf-pages.json'), fetch('./mushaf-juz.json')
+                ]);
+                if (!pagesResponse.ok || !juzResponse.ok) throw new Error('Нет разметки мусхафа');
+                const [pages, juz] = await Promise.all([pagesResponse.json(), juzResponse.json()]);
+                if (!Array.isArray(pages) || pages.length !== 604 || !Array.isArray(juz) || juz.length !== 30) throw new Error('Некорректная разметка');
+                mushafPageMap = pages.map(e => ({ page: Number(e.page), sura: Number(e.sura), aya: Number(e.aya) }));
+                mushafJuzMap = juz.map(e => ({ juz: Number(e.juz), sura: Number(e.sura), aya: Number(e.aya) }));
+                return true;
+            })().catch((error) => {
+                mushafDataPromise = null; mushafPageMap = null; mushafJuzMap = null;
+                throw error;
+            });
+        }
+        return mushafDataPromise;
+    }
+    
+    function getMushafPageForVerse(surahNum, ayahNum) {
+        if (!mushafPageMap) return 1;
+        const s = Number(surahNum), a = Number(ayahNum);
+        let page = 1;
+        for (const entry of mushafPageMap) {
+            if (entry.sura < s || (entry.sura === s && entry.aya <= a)) page = entry.page;
+            else break;
+        }
+        return page;
+    }
+    
+    function getJuzForVerse(surahNum, ayahNum) {
+        const s = Number(surahNum), a = Number(ayahNum);
+        let juz = 1;
+        for (const entry of (mushafJuzMap || [])) {
+            if (entry.sura < s || (entry.sura === s && entry.aya <= a)) juz = entry.juz;
+            else break;
+        }
+        return juz;
+    }
+
     const inFlightSurahs = new Map();
     async function fetchSurahWithFallback(surahNum) {
         const n = Number(surahNum);
@@ -745,7 +675,7 @@
                         if (parsed.some(a => !a.ar || !a.ru)) continue;
                         await putCachedSurah(n, parsed);
                         return parsed;
-                    } catch (e) { /* next */ }
+                    } catch (e) { }
                 }
             }
             return null;
@@ -754,7 +684,6 @@
         try { return await promise; } finally { inFlightSurahs.delete(n); }
     }
 
-    /* ================= Закладка ================= */
     function getSavedPlace() {
         try { return JSON.parse(localStorage.getItem(BOOKMARK_KEY) || 'null'); } catch (e) { return null; }
     }
@@ -766,6 +695,10 @@
         updateMiniCoverLabel();
         return data;
     }
+    function clearSavedPlace() {
+        try { localStorage.removeItem(BOOKMARK_KEY); } catch (e) {}
+        updateMiniCoverLabel();
+    }
     function updateMiniCoverLabel() {
         const tagEl = $('mini-bookmark-tag');
         if (!tagEl) return;
@@ -776,95 +709,6 @@
         } else tagEl.style.display = 'none';
     }
     updateMiniCoverLabel();
-
-    /* ================= Шапка ================= */
-    function updateTopbar() {
-        const titleEl = $('book-surah-title');
-        const subEl = $('book-surah-sub');
-        if (titleEl) titleEl.textContent = currentSurah + '. ' + surahName(currentSurah);
-        if (subEl) {
-            if (bookLayoutMode === 'paged') {
-                subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Страница ' + currentMushafPage + ' из 604';
-            } else {
-                subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Аят ' + currentAyah;
-            }
-        }
-    }
-
-    /* ================= Лента ================= */
-    function buildSurahHtmlBlock(surahNum, ayahs, includeDivider) {
-        const saved = getSavedPlace();
-        const isSavedSurah = saved && Number(saved.surahNum) === Number(surahNum);
-        const sName = surahName(surahNum);
-        let prefix = '';
-        if (includeDivider) {
-            prefix += '<div class="surah-divider" data-surah="' + surahNum + '" style="margin:28px 0 14px;padding:12px;border-top:2px solid #fbbf24;border-bottom:1px solid rgba(251,191,36,0.35);text-align:center;font-weight:800;font-size:17px;color:#fde047;">' + surahNum + '. ' + esc(sName) + '</div>';
-            if (surahNum !== 1 && surahNum !== 9) prefix += '<div class="bismillah-header">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>';
-        }
-        return prefix + ayahs.map((a) => {
-            const isSaved = isSavedSurah && Number(saved.ayahNum) === Number(a.num);
-            const noteHtml = a.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(a.note) + '</div>' : '';
-            return '<div class="ayah-block ' + (isSaved ? 'saved-ayah' : '') + '" id="page-ayah-' + surahNum + '-' + a.num + '" data-surah="' + surahNum + '" data-ayah="' + a.num + '">' +
-                '<div class="ayah-meta-row"><span>Аят ' + surahNum + ':' + a.num + '</span><span>' + (isSaved ? '🔖 Сохранено' : 'Удерживайте 2 сек — закладка') + '</span></div>' +
-                '<div class="ayah-ar-text">' + esc(a.ar) + '</div>' +
-                '<div class="ayah-ru-text" style="display:none;">' + esc(a.ru) + '</div>' +
-                noteHtml + '</div>';
-        }).join('');
-    }
-
-    function bindAyahHoldHandlers(rootEl) {
-        rootEl.querySelectorAll('.ayah-block, .mushaf-ayah').forEach((block) => {
-            if (block.dataset.holdBound) return;
-            block.dataset.holdBound = '1';
-            bindHoldAyah(block);
-        });
-    }
-
-    function bindHoldAyah(block) {
-        let rafId = null, startTime = 0, activeId = null, completed = false, sx = 0, sy = 0;
-        const DURATION = 2000;
-        function clear() {
-            if (rafId !== null) cancelAnimationFrame(rafId);
-            rafId = null; activeId = null;
-            block.classList.remove('holding');
-            hideHoldOverlay();
-        }
-        function down(e) {
-            if (activeId !== null) return;
-            if (e.button !== undefined && e.button !== 0) return;
-            activeId = e.pointerId; completed = false;
-            sx = e.clientX; sy = e.clientY;
-            block.classList.add('holding');
-            startTime = performance.now();
-            showHoldOverlay('Удерживайте 2 секунды, чтобы сохранить закладку...');
-            function step(now) {
-                if (activeId === null || completed) return;
-                const pct = Math.min(100, ((now - startTime) / DURATION) * 100);
-                setHoldProgress(pct);
-                if (pct >= 100) {
-                    completed = true;
-                    const s = Number(block.dataset.surah), a = Number(block.dataset.ayah);
-                    clear();
-                    saveCurrentPlace(s, a);
-                    refreshBookmarkHighlights();
-                } else rafId = requestAnimationFrame(step);
-            }
-            rafId = requestAnimationFrame(step);
-        }
-        function move(e) {
-            if (activeId === null || e.pointerId !== activeId) return;
-            if (Math.hypot(e.clientX - sx, e.clientY - sy) > 40) clear();
-        }
-        function up(e) {
-            if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
-            clear();
-        }
-        block.addEventListener('pointerdown', down);
-        block.addEventListener('pointermove', move);
-        block.addEventListener('pointerup', up);
-        block.addEventListener('pointercancel', up);
-        block.addEventListener('contextmenu', (e) => { if (activeId !== null) e.preventDefault(); });
-    }
 
     function refreshBookmarkHighlights() {
         const saved = getSavedPlace();
@@ -878,68 +722,117 @@
         });
     }
 
-    /* ================= Удержание на кнопках/обложке ================= */
-    function bindGenericHold(targetEl, labelText, duration, onComplete) {
-        if (!targetEl) return;
-        let rafId = null, startTime = 0, activeId = null, completed = false, sx = 0, sy = 0;
-        function clear() {
-            if (rafId !== null) cancelAnimationFrame(rafId);
-            rafId = null; activeId = null;
-            targetEl.classList.remove('pressing', 'hold-active');
-            hideHoldOverlay();
+    function updateTopbar() {
+        const titleEl = $('book-surah-title');
+        const subEl = $('book-surah-sub');
+        if (titleEl) titleEl.textContent = currentSurah + '. ' + surahName(currentSurah);
+        if (subEl) {
+            if (bookLayoutMode === 'paged') subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Страница ' + currentMushafPage + ' из 604';
+            else subEl.textContent = 'Джуз ' + getJuzForVerse(currentSurah, currentAyah) + ' • Аят ' + currentAyah;
         }
-        function down(e) {
-            if (activeId !== null) return;
-            if (e.target && e.target.closest('button, select, input')) return;
-            if (e.button !== undefined && e.button !== 0) return;
-            activeId = e.pointerId; completed = false; sx = e.clientX; sy = e.clientY;
-            targetEl.classList.add('pressing');
-            
-            startTime = performance.now();
-            showHoldOverlay(labelText);
-            function step(now) {
-                if (activeId === null || completed) return;
-                targetEl.classList.add('hold-active');
-                const pct = Math.min(100, ((now - startTime) / duration) * 100);
-                setHoldProgress(pct);
-                if (pct >= 100) { completed = true; clear(); onComplete(); return; }
-                rafId = requestAnimationFrame(step);
+    }
+
+    function showAyahActionBar(surahNum, ayahNum, el) {
+        const bar = $('ayah-action-bar');
+        const label = $('ayah-action-label');
+        const saveBtn = $('ayah-save-btn');
+        if (!bar) return;
+        if (selectedAyahEl) selectedAyahEl.classList.remove('selected-ayah');
+        selectedAyahEl = el || null;
+        if (selectedAyahEl) selectedAyahEl.classList.add('selected-ayah');
+        if (label) label.textContent = 'Аят ' + surahNum + ':' + ayahNum;
+        const saved = getSavedPlace();
+        const isSaved = saved && Number(saved.surahNum) === Number(surahNum) && Number(saved.ayahNum) === Number(ayahNum);
+        if (saveBtn) {
+            saveBtn.textContent = isSaved ? '🔖 Снять' : '🔖 Сохранить';
+            saveBtn.classList.toggle('saved', !!isSaved);
+            saveBtn.dataset.surah = surahNum;
+            saveBtn.dataset.ayah = ayahNum;
+        }
+        bar.classList.add('visible');
+        bar.setAttribute('aria-hidden', 'false');
+    }
+    function hideAyahActionBar() {
+        const bar = $('ayah-action-bar');
+        if (bar) { bar.classList.remove('visible'); bar.setAttribute('aria-hidden', 'true'); }
+        if (selectedAyahEl) { selectedAyahEl.classList.remove('selected-ayah'); selectedAyahEl = null; }
+    }
+    $('ayah-save-btn')?.addEventListener('click', () => {
+        const btn = $('ayah-save-btn');
+        if (!btn) return;
+        const s = Number(btn.dataset.surah), a = Number(btn.dataset.ayah);
+        if (!s || !a) return;
+        const saved = getSavedPlace();
+        const isSaved = saved && Number(saved.surahNum) === s && Number(saved.ayahNum) === a;
+        if (isSaved) { clearSavedPlace(); btn.textContent = '🔖 Сохранить'; btn.classList.remove('saved'); }
+        else { saveCurrentPlace(s, a); btn.textContent = '🔖 Снять'; btn.classList.add('saved'); }
+        refreshBookmarkHighlights();
+    });
+    $('ayah-action-close')?.addEventListener('click', hideAyahActionBar);
+    document.addEventListener('click', (e) => {
+        const bar = $('ayah-action-bar');
+        if (!bar || !bar.classList.contains('visible')) return;
+        if (e.target.closest('#ayah-action-bar')) return;
+        if (e.target.closest('.ayah-block, .mushaf-ayah')) return;
+        hideAyahActionBar();
+    }, { capture: true });
+
+    function bindAyahTapHandlers(rootEl) {
+        rootEl.querySelectorAll('.ayah-block, .mushaf-ayah').forEach((el) => {
+            if (el.dataset.tapBound) return;
+            el.dataset.tapBound = '1';
+            el.addEventListener('click', (e) => {
+                if (e.target.closest('.mushaf-live-sheet')) return;
+                const s = Number(el.dataset.surah), a = Number(el.dataset.ayah);
+                if (!s || !a) return;
+                showAyahActionBar(s, a, el);
+            });
+        });
+    }
+
+    $('bookmark-current-btn')?.addEventListener('click', () => {
+        const scrollBox = $('book-page-scroll');
+        if (!scrollBox) return;
+        const nodes = bookLayoutMode === 'paged' ? scrollBox.querySelectorAll('.mushaf-ayah[data-surah]') : scrollBox.querySelectorAll('.ayah-block[data-surah]');
+        if (!nodes.length) return;
+        let target = null;
+        if (bookLayoutMode === 'paged') { target = nodes[0]; }
+        else {
+            const boxTop = scrollBox.getBoundingClientRect().top + 60;
+            for (const n of nodes) {
+                const r = n.getBoundingClientRect();
+                if (r.width === 0 && r.height === 0) continue;
+                if (r.top >= boxTop) { target = n; break; }
             }
-            rafId = requestAnimationFrame(step);
+            if (!target) target = nodes[nodes.length - 1];
         }
-        function move(e) {
-            if (activeId === null || e.pointerId !== activeId) return;
-            if (Math.hypot(e.clientX - sx, e.clientY - sy) > 40) clear();
+        if (!target) return;
+        const s = Number(target.dataset.surah), a = Number(target.dataset.ayah);
+        saveCurrentPlace(s, a);
+        refreshBookmarkHighlights();
+        showAyahActionBar(s, a, target);
+    });
+
+    function buildSurahHtmlBlock(surahNum, ayahs, includeDivider) {
+        const saved = getSavedPlace();
+        const isSavedSurah = saved && Number(saved.surahNum) === Number(surahNum);
+        const sName = surahName(surahNum);
+        let prefix = '';
+        if (includeDivider) {
+            prefix += '<div class="surah-divider" data-surah="' + surahNum + '" style="margin:28px 0 14px;padding:12px;border-top:2px solid #fbbf24;border-bottom:1px solid rgba(251,191,36,0.35);text-align:center;font-weight:800;font-size:17px;color:#fde047;">' + surahNum + '. ' + esc(sName) + '</div>';
+            if (surahNum !== 1 && surahNum !== 9) prefix += '<div class="bismillah-header">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>';
         }
-        function up(e) {
-            if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
-            clear();
-        }
-        targetEl.addEventListener('pointerdown', down);
-        targetEl.addEventListener('pointermove', move);
-        targetEl.addEventListener('pointerup', up);
-        targetEl.addEventListener('pointercancel', up);
-        targetEl.addEventListener('contextmenu', (e) => { if (activeId !== null) e.preventDefault(); });
+        return prefix + ayahs.map((a) => {
+            const isSaved = isSavedSurah && Number(saved.ayahNum) === Number(a.num);
+            const noteHtml = a.note ? '<div class="ayah-note-text"><strong>Примечание Османова:</strong> ' + esc(a.note) + '</div>' : '';
+            return '<div class="ayah-block ' + (isSaved ? 'saved-ayah' : '') + '" id="page-ayah-' + surahNum + '-' + a.num + '" data-surah="' + surahNum + '" data-ayah="' + a.num + '">' +
+                '<div class="ayah-meta-row"><span>Аят ' + surahNum + ':' + a.num + '</span><span>' + (isSaved ? '🔖 Сохранено' : 'Нажмите для закладки') + '</span></div>' +
+                '<div class="ayah-ar-text">' + esc(a.ar) + '</div>' +
+                '<div class="ayah-ru-text">' + esc(a.ru) + '</div>' +
+                noteHtml + '</div>';
+        }).join('');
     }
 
-    function showHoldOverlay(text) {
-        const o = $('hold-ring-overlay');
-        const t = $('hold-ring-text');
-        if (t) t.textContent = text;
-        if (o) o.style.display = 'flex';
-        setHoldProgress(0);
-    }
-    function hideHoldOverlay() {
-        const o = $('hold-ring-overlay');
-        if (o) o.style.display = 'none';
-        setHoldProgress(0);
-    }
-    function setHoldProgress(pct) {
-        const f = $('hold-progress-fill');
-        if (f) f.style.width = pct + '%';
-    }
-
-    /* ================= Рендер ленты ================= */
     async function loadAndRenderSurah(surahNum, targetAyah = 1, keepAutoScroll = false) {
         if (bookLayoutMode === 'paged') {
             if (!keepAutoScroll) stopAutoScroll();
@@ -973,7 +866,7 @@
             return false;
         }
         container.innerHTML = buildSurahHtmlBlock(currentSurah, ayahs, false);
-        bindAyahHoldHandlers(container);
+        bindAyahTapHandlers(container);
         refreshBookmarkHighlights();
 
         if (targetAyah > 1) {
@@ -1000,14 +893,13 @@
             if (ayahs) {
                 loadedMaxSurah = nextNum;
                 container.insertAdjacentHTML('beforeend', buildSurahHtmlBlock(nextNum, ayahs, true));
-                bindAyahHoldHandlers(container);
+                bindAyahTapHandlers(container);
                 refreshBookmarkHighlights();
             }
         } catch (e) { console.warn(e); }
         finally { isAppendingSurah = false; }
     }
 
-    /* ================= Автопрокрутка ================= */
     function stopAutoScroll() {
         autoScrollOn = false; autoScrollRunId++;
         if (autoScrollTimer) { cancelAnimationFrame(autoScrollTimer); autoScrollTimer = null; }
@@ -1059,7 +951,6 @@
     });
     $('auto-scroll-btn')?.addEventListener('click', () => { if (autoScrollOn) stopAutoScroll(); else startAutoScroll(); });
 
-    /* ================= Мусхаф ================= */
     const inFlightMushafPages = new Map();
     async function fetchMushafPageLayout(pageNum) {
         const page = Math.min(604, Math.max(1, Number(pageNum) || 1));
@@ -1087,6 +978,9 @@
         })();
         inFlightMushafPages.set(page, request);
         try { return await request; } finally { inFlightMushafPages.delete(page); }
+    }
+    function prefetchAdjacentMushafPages(pageNum) {
+        [pageNum - 1, pageNum + 1].filter(p => p >= 1 && p <= 604).forEach(p => fetchMushafPageLayout(p).catch(() => {}));
     }
 
     async function renderMushafPage(pageNumber, targetSurah = null, targetAyah = null) {
@@ -1161,13 +1055,13 @@
         const hidden = [...verseMap.values()].map((v) => {
             const ayahs = surahData.get(v.surah) || [];
             const a = ayahs.find((x) => Number(x.num) === v.ayah);
-            return '<div class="ayah-block" id="page-ayah-' + v.surah + '-' + v.ayah + '" data-surah="' + v.surah + '" data-ayah="' + v.ayah + '"><div class="ayah-ru-text" style="display:none;">' + esc(a ? a.ru : '') + '</div></div>';
+            return '<div class="ayah-block" id="page-ayah-' + v.surah + '-' + v.ayah + '" data-surah="' + v.surah + '" data-ayah="' + v.ayah + '"><div class="ayah-ru-text">' + esc(a ? a.ru : '') + '</div></div>';
         }).join('');
 
         container.classList.add('mushaf-page');
         container.style.setProperty('--mushaf-line-count', String(pageData.lines.length));
         container.innerHTML = linesHtml + '<div class="mushaf-verse-data" aria-hidden="true">' + hidden + '</div>';
-        bindAyahHoldHandlers(container);
+        bindAyahTapHandlers(container);
 
         const fontLoads = [document.fonts.load('24px "' + qpcFont + '"')];
         if (pageData.lines.some(l => l.type === 'basmala')) fontLoads.push(document.fonts.load('24px "QPC2Basmala"'));
@@ -1196,102 +1090,92 @@
         prefetchAdjacentMushafPages(page);
         return true;
     }
-    function prefetchAdjacentMushafPages(pageNum) {
-        [pageNum - 1, pageNum + 1].filter(p => p >= 1 && p <= 604).forEach(p => fetchMushafPageLayout(p).catch(() => {}));
-    }
 
-    /* ================= «Живой» свайп мусхафа (справа налево) ================= */
-   (function initMushafSwipe() {
-    const scrollBox = document.getElementById('book-page-scroll');
-    if (!scrollBox) return;
-    let dragging = false, startX = 0, startY = 0, dx = 0, sheet = null, direction = 0, turning = false, activeId = null;
+    (function initMushafSwipe() {
+        const scrollBox = $('book-page-scroll');
+        if (!scrollBox) return;
+        let dragging = false, startX = 0, startY = 0, dx = 0, sheet = null, direction = 0, turning = false, activeId = null;
 
-    function createSheet() {
-        const container = document.getElementById('book-ayahs-container');
-        if (!container) return null;
-        const clone = container.cloneNode(true);
-        clone.classList.add('mushaf-live-sheet');
-        clone.setAttribute('aria-hidden', 'true');
-        clone.style.transformOrigin = 'right center';
-        clone.style.transform = 'rotateY(0deg)';
-        scrollBox.appendChild(clone);
-        return clone;
-    }
-    function setLive(progress) {
-        if (!sheet) return;
-        const angle = -progress * 180;
-        sheet.style.transform = 'rotateY(' + angle + 'deg)';
-        sheet.style.setProperty('--sheet-shade', String(Math.min(1, progress * 1.4)));
-        sheet.style.boxShadow = '0 0 ' + (20 + progress * 30) + 'px rgba(0,0,0,' + (0.3 + progress * 0.4) + '), 0 0 22px rgba(251,191,36,' + (0.12 + progress * 0.2) + ')';
-    }
-    function removeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
-
-    async function finishTurn(forward) {
-        if (turning) { removeSheet(); return; }
-        turning = true;
-        try {
-            if (sheet) {
-                sheet.style.transition = 'transform .32s cubic-bezier(.42,.02,.28,1)';
-                setLive(1);
-                await new Promise(r => setTimeout(r, 320));
-            }
-            removeSheet();
-            const nextPage = currentMushafPage + (forward ? 1 : -1);
-            if (nextPage >= 1 && nextPage <= 604) await renderMushafPage(nextPage);
-        } finally { turning = false; }
-    }
-
-    // capture: true — получаем события раньше аятов
-    scrollBox.addEventListener('pointerdown', (e) => {
-        if (bookLayoutMode !== 'paged' || turning) return;
-        if (e.target.closest('button, select, input')) return;
-        if (e.button !== undefined && e.button !== 0) return;
-        activeId = e.pointerId;
-        dragging = true; startX = e.clientX; startY = e.clientY; dx = 0; direction = 0;
-    }, { capture: true });
-
-    scrollBox.addEventListener('pointermove', (e) => {
-        if (!dragging || bookLayoutMode !== 'paged' || turning) return;
-        if (e.pointerId !== activeId) return;
-        dx = e.clientX - startX;
-        const dy = e.clientY - startY;
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (Math.abs(dy) > Math.abs(dx) * 1.5) {
-            if (!sheet) { dragging = false; }
-            return;
+        function createSheet() {
+            const container = $('book-ayahs-container');
+            if (!container) return null;
+            const clone = container.cloneNode(true);
+            clone.classList.add('mushaf-live-sheet');
+            clone.setAttribute('aria-hidden', 'true');
+            clone.style.transformOrigin = 'right center';
+            clone.style.transform = 'rotateY(0deg)';
+            scrollBox.appendChild(clone);
+            return clone;
         }
-        if (Math.abs(dx) > 8) {
-            e.preventDefault();
-            if (!sheet) sheet = createSheet();
+        function setLive(progress) {
             if (!sheet) return;
-            direction = dx < 0 ? 1 : -1;
-            const progress = Math.min(1, Math.abs(dx) / Math.max(140, window.innerWidth * 0.5));
-            setLive(progress);
+            const angle = -progress * 180;
+            sheet.style.transform = 'rotateY(' + angle + 'deg)';
+            sheet.style.setProperty('--sheet-shade', String(Math.min(1, progress * 1.4)));
+            sheet.style.boxShadow = '0 0 ' + (20 + progress * 30) + 'px rgba(0,0,0,' + (0.3 + progress * 0.4) + '), 0 0 22px rgba(251,191,36,' + (0.12 + progress * 0.2) + ')';
         }
-    }, { capture: true, passive: false });
+        function removeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
 
-    function endSwipe(e) {
-        if (!dragging) return;
-        if (e && e.pointerId !== undefined && e.pointerId !== activeId) return;
-        dragging = false; activeId = null;
-        if (!sheet) return;
-        const threshold = Math.max(60, window.innerWidth * 0.18);
-        const forward = direction === 1;
-        const success = Math.abs(dx) > threshold;
-        if (success) {
-            finishTurn(forward);
-        } else {
-            sheet.style.transition = 'transform .25s ease-out';
-            setLive(0);
-            setTimeout(() => { removeSheet(); }, 250);
+        async function finishTurn(forward) {
+            if (turning) { removeSheet(); return; }
+            turning = true;
+            try {
+                if (sheet) {
+                    sheet.style.transition = 'transform .32s cubic-bezier(.42,.02,.28,1)';
+                    setLive(1);
+                    await new Promise(r => setTimeout(r, 320));
+                }
+                removeSheet();
+                const nextPage = currentMushafPage + (forward ? 1 : -1);
+                if (nextPage >= 1 && nextPage <= 604) await renderMushafPage(nextPage);
+            } finally { turning = false; }
         }
-        dx = 0; direction = 0;
-    }
-    scrollBox.addEventListener('pointerup', endSwipe, { capture: true });
-    scrollBox.addEventListener('pointercancel', endSwipe, { capture: true });
-})();
 
-    /* ================= Режим ================= */
+        scrollBox.addEventListener('pointerdown', (e) => {
+            if (bookLayoutMode !== 'paged' || turning) return;
+            if (e.target.closest('button, select, input, #ayah-action-bar')) return;
+            if (e.button !== undefined && e.button !== 0) return;
+            activeId = e.pointerId;
+            dragging = true; startX = e.clientX; startY = e.clientY; dx = 0; direction = 0;
+        }, { capture: true });
+
+        scrollBox.addEventListener('pointermove', (e) => {
+            if (!dragging || bookLayoutMode !== 'paged' || turning) return;
+            if (e.pointerId !== activeId) return;
+            dx = e.clientX - startX;
+            const dy = e.clientY - startY;
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            if (Math.abs(dy) > Math.abs(dx) * 1.5) { if (!sheet) dragging = false; return; }
+            if (Math.abs(dx) > 8) {
+                e.preventDefault();
+                if (!sheet) sheet = createSheet();
+                if (!sheet) return;
+                direction = dx < 0 ? 1 : -1; // влево → следующая (справа налево)
+                const progress = Math.min(1, Math.abs(dx) / Math.max(140, window.innerWidth * 0.5));
+                setLive(progress);
+            }
+        }, { capture: true, passive: false });
+
+        function endSwipe(e) {
+            if (!dragging) return;
+            if (e && e.pointerId !== undefined && e.pointerId !== activeId) return;
+            dragging = false; activeId = null;
+            if (!sheet) return;
+            const threshold = Math.max(60, window.innerWidth * 0.18);
+            const forward = direction === 1;
+            const success = Math.abs(dx) > threshold;
+            if (success) finishTurn(forward);
+            else {
+                sheet.style.transition = 'transform .25s ease-out';
+                setLive(0);
+                setTimeout(() => { removeSheet(); }, 250);
+            }
+            dx = 0; direction = 0;
+        }
+        scrollBox.addEventListener('pointerup', endSwipe, { capture: true });
+        scrollBox.addEventListener('pointercancel', endSwipe, { capture: true });
+    })();
+
     function setBookLayoutMode(mode) {
         const resumeAuto = autoScrollOn;
         if (resumeAuto) stopAutoScroll();
@@ -1310,7 +1194,6 @@
     }
     $('book-layout-btn')?.addEventListener('click', () => setBookLayoutMode(bookLayoutMode === 'paged' ? 'scroll' : 'paged'));
 
-    /* ================= Открытие/закрытие книги ================= */
     const miniBook = $('mini-koran-book');
     const fullscreenBook = $('book-fullscreen');
     let bookOpening = false;
@@ -1350,17 +1233,58 @@
     }
     function closeFullscreenBook() {
         stopAutoScroll();
-        const t = $('save-ayah-toast'); if (t) t.style.display = 'none';
+        hideAyahActionBar();
         if (fullscreenBook) fullscreenBook.style.display = 'none';
         inFlightSurahs.clear(); inFlightMushafPages.clear();
         updateMiniCoverLabel();
     }
-
-    bindGenericHold(miniBook, 'Удерживайте 3 секунды, чтобы открыть книгу...', 3000, openFullscreenBook);
-    bindGenericHold(fullscreenBook, 'Удерживайте 3 секунды, чтобы закрыть книгу...', 3000, closeFullscreenBook);
     $('book-close-btn')?.addEventListener('click', closeFullscreenBook);
 
-    /* ================= Список сур ================= */
+    (function bindCoverHold() {
+        if (!miniBook) return;
+        let rafId = null, startTime = 0, activeId = null, completed = false, sx = 0, sy = 0;
+        function clear() {
+            if (rafId !== null) cancelAnimationFrame(rafId);
+            rafId = null; activeId = null;
+            miniBook.classList.remove('pressing', 'hold-active');
+            const o = $('hold-ring-overlay'); if (o) o.style.display = 'none';
+            const f = $('hold-progress-fill'); if (f) f.style.width = '0%';
+        }
+        miniBook.addEventListener('pointerdown', (e) => {
+            if (activeId !== null) return;
+            if (e.button !== undefined && e.button !== 0) return;
+            activeId = e.pointerId; completed = false; sx = e.clientX; sy = e.clientY;
+            miniBook.classList.add('pressing');
+            try { miniBook.setPointerCapture(e.pointerId); } catch (err) {}
+            startTime = performance.now();
+            const o = $('hold-ring-overlay'); if (o) o.style.display = 'flex';
+            const t = $('hold-ring-text'); if (t) t.textContent = 'Удерживайте 3 секунды, чтобы открыть книгу...';
+            const f = $('hold-progress-fill'); if (f) f.style.width = '0%';
+            function step(now) {
+                if (activeId === null || completed) return;
+                miniBook.classList.add('hold-active');
+                const pct = Math.min(100, ((now - startTime) / 3000) * 100);
+                const ff = $('hold-progress-fill'); if (ff) ff.style.width = pct + '%';
+                if (pct >= 100) { completed = true; clear(); openFullscreenBook(); return; }
+                rafId = requestAnimationFrame(step);
+            }
+            rafId = requestAnimationFrame(step);
+        });
+        miniBook.addEventListener('pointermove', (e) => {
+            if (activeId === null || e.pointerId !== activeId) return;
+            if (Math.hypot(e.clientX - sx, e.clientY - sy) > 40) clear();
+        });
+        miniBook.addEventListener('pointerup', (e) => {
+            if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
+            clear();
+        });
+        miniBook.addEventListener('pointercancel', (e) => {
+            if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
+            clear();
+        });
+        miniBook.addEventListener('contextmenu', (e) => { if (activeId !== null) e.preventDefault(); });
+    })();
+
     function openSurahList() {
         const panel = $('surah-list-panel');
         const content = $('surah-list-content');
@@ -1397,7 +1321,6 @@
     $('surah-list-btn')?.addEventListener('click', async () => { await loadMushafData().catch(() => {}); openSurahList(); });
     $('surah-list-close-btn')?.addEventListener('click', closeSurahList);
 
-    /* ================= Перевод ================= */
     function openTranslation() {
         const panel = $('translation-fullscreen');
         const content = $('translation-content');
@@ -1431,9 +1354,8 @@
     }
     $('book-translation-btn')?.addEventListener('click', openTranslation);
     $('translation-close-btn')?.addEventListener('click', closeTranslation);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeTranslation(); closeSurahList(); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeTranslation(); closeSurahList(); hideAyahActionBar(); } });
 
-    /* ================= Шрифт / тема ================= */
     $('book-font-inc')?.addEventListener('click', () => {
         arFontSize = Math.min(42, arFontSize + 2); ruFontSize = Math.min(23, ruFontSize + 1);
         fullscreenBook?.style.setProperty('--ar-fs', arFontSize + 'px');
@@ -1446,13 +1368,62 @@
     });
     $('book-theme-btn')?.addEventListener('click', () => fullscreenBook?.classList.toggle('night-page'));
 
-    /* ================= Навигация по сурам (внизу) ================= */
     $('prev-surah-btn')?.addEventListener('click', () => { if (currentSurah > 1) loadAndRenderSurah(currentSurah - 1, 1); });
     $('next-surah-btn')?.addEventListener('click', () => { if (currentSurah < 114) loadAndRenderSurah(currentSurah + 1, 1); });
     $('bar-prev-surah-btn')?.addEventListener('click', () => { if (currentSurah > 1) loadAndRenderSurah(currentSurah - 1, 1); });
     $('bar-next-surah-btn')?.addEventListener('click', () => { if (currentSurah < 114) loadAndRenderSurah(currentSurah + 1, 1); });
 
-    /* ================= SW ================= */
+    let deferredPrompt = null;
+    const installBar = $('install-bar');
+    const installBtn = $('install-btn');
+    const installClose = $('install-close');
+    const installText = $('install-text');
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+    const installDismissed = localStorage.getItem('koran_install_dismissed') === '1';
+
+    function showInstallBar(mode) {
+        if (!installBar || isStandalone || installDismissed) return;
+        if (mode === 'ios') {
+            installBar.classList.add('ios-hint');
+            installText.textContent = 'Установить: нажмите «Поделиться» → «На экран «Домой»»';
+            installBtn.style.display = 'none';
+        } else {
+            installBar.classList.remove('ios-hint');
+            installText.textContent = 'Установить приложение';
+            installBtn.style.display = '';
+        }
+        installBar.classList.add('visible');
+    }
+    function hideInstallBar() {
+        if (installBar) installBar.classList.remove('visible');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        showInstallBar('default');
+    });
+    window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        hideInstallBar();
+        try { localStorage.setItem('koran_install_dismissed', '1'); } catch (e) {}
+    });
+    installBtn?.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        try { await deferredPrompt.userChoice; } catch (e) {}
+        deferredPrompt = null;
+        hideInstallBar();
+    });
+    installClose?.addEventListener('click', () => {
+        hideInstallBar();
+        try { localStorage.setItem('koran_install_dismissed', '1'); } catch (e) {}
+    });
+    if (isIOS && !isStandalone && !installDismissed) {
+        setTimeout(() => showInstallBar('ios'), 1200);
+    }
+
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
     }
