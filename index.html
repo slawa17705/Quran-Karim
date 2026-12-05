@@ -1455,19 +1455,29 @@
     $('translation-close-btn')?.addEventListener('click', closeTranslation);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { closeTranslation(); closeSurahList(); hideAyahActionBar(); } });
 
+    function updateDesktopMushafScale() {
+        if (!fullscreenBook) return;
+        const scale = arFontSize / 27;
+        fullscreenBook.style.setProperty('--mushaf-desk-w', Math.round(300 * scale) + 'px');
+        fullscreenBook.style.setProperty('--mushaf-desk-h', Math.round(600 * scale) + 'px');
+    }
+
     $('book-font-inc')?.addEventListener('click', () => {
-        arFontSize = Math.min(42, arFontSize + 2); ruFontSize = Math.min(23, ruFontSize + 1);
+        arFontSize = Math.min(64, arFontSize + 3); ruFontSize = Math.min(26, ruFontSize + 1);
         fullscreenBook?.style.setProperty('--ar-fs', arFontSize + 'px');
         fullscreenBook?.style.setProperty('--ru-fs', ruFontSize + 'px');
-        fitMushafLines();
+        updateDesktopMushafScale();
+        requestAnimationFrame(fitMushafLines);
     });
     
     $('book-font-dec')?.addEventListener('click', () => {
-        arFontSize = Math.max(20, arFontSize - 2); ruFontSize = Math.max(13, ruFontSize - 1);
+        arFontSize = Math.max(18, arFontSize - 3); ruFontSize = Math.max(13, ruFontSize - 1);
         fullscreenBook?.style.setProperty('--ar-fs', arFontSize + 'px');
         fullscreenBook?.style.setProperty('--ru-fs', ruFontSize + 'px');
-        fitMushafLines();
+        updateDesktopMushafScale();
+        requestAnimationFrame(fitMushafLines);
     });
+
 
     
     $('book-theme-btn')?.addEventListener('click', () => fullscreenBook?.classList.toggle('night-page'));
