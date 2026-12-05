@@ -1,0 +1,53 @@
+name: Download All 114 Surahs
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  download:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch 114 surahs (Arabic + Osmanov)
+        run: |
+          python3 - << 'EOF'
+          import urllib.request, json, os, re, time
+
+          os.makedirs('surahs', exist_ok=True)
+          for n in range(1, 115):
+              url_ar = f"https://alquran.cloud{n}/quran-uthmani"
+              url_ru = f"https://alquran.cloud{n}/ru.osmanov"
+              for attempt in range(5):
+                  try:
+                      with urllib.request.urlopen(url_ar, timeout=30) as r:
+                          ar_data = json.loads(r.read().decode('utf-8'))['data']['ayahs']
+                      with urllib.request.urlopen(url_ru, timeout=30) as r:
+                          ru_data = json.loads(r.read().decode('utf-8'))['data']['ayahs']
+                      out = []
+                      for idx, a in enumerate(ar_data):
+                          raw_ru = ru_data[idx]['text'].strip()
+                          notes = [m.strip() for m in re.findall(r'\[([^\]]+)\]', raw_ru)]
+                          clean_ru = re.sub(r'\s{2,}', ' ', re.sub(r'\[([^\]]+)\]', '', raw_ru)).strip()
+                          out.append({
+                              "num": a['numberInSurah'],
+                              "ar": a['text'],
+                              "ru": clean_ru or raw_ru,
+                              "note": " • ".join(notes)
+                          })
+                      with open(f"surahs/{n}.json", "w", encoding="utf-8") as f:
+                          json.dump(out, f, ensure_ascii=False, separators=(',', ':'))
+                      print(f"Saved surah {n} ({len(out)} ayahs)")
+                      break
+                  except Exception as e:
+                      print(f"Retry {n}: {e}")
+                      time.sleep(2)
+          EOF
+      - name: Commit surahs folder
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add surahs/
+          git commit -m "Add local JSON for all 114 surahs" || exit 0
+          git push
