@@ -934,6 +934,7 @@
         autoScrollOn = true;
         const runId = ++autoScrollRunId;
         let last = 0;
+        let subPixelAcc = 0;
         const btn = $('auto-scroll-btn');
         const scrollBox = $('book-page-scroll');
         if (btn) { btn.classList.add('running'); btn.textContent = '⏸ Пауза'; }
@@ -942,23 +943,32 @@
             if (!last) last = now;
             const elapsed = Math.min(50, now - last); last = now;
             try {
-                const base = 0.75;
-                const factor = scrollSpeed / base;
-                scrollBox.scrollTop += 0.75 * factor * (elapsed / 16.67);
-                await appendNextSurahIfNeeded();
-                const max = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
-                if (scrollBox.scrollTop >= max - 3) {
-                    if (loadedMaxSurah >= 114) { stopAutoScroll(); return; }
-                    const loaded = await loadAndRenderSurah(loadedMaxSurah + 1, 1, true);
-                    if (!autoScrollOn || runId !== autoScrollRunId) return;
-                    if (!loaded) { stopAutoScroll(); return; }
-                    scrollBox.scrollTop = 0; last = 0;
+                // Накопитель субпикселей, чтобы 1.0x плавно ехало на любых экранах
+                subPixelAcc += 1.35 * scrollSpeed * (elapsed / 16.67);
+                if (subPixelAcc >= 1) {
+                    const step = Math.floor(subPixelAcc);
+                    scrollBox.scrollTop += step;
+                    subPixelAcc -= step;
                 }
-            } catch (e) { stopAutoScroll(); return; }
-            if (autoScrollOn) autoScrollTimer = requestAnimationFrame(tick);
+                if (scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight < 1400) {
+                    appendNextSurahIfNeeded();
+                }
+                const max = Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight);
+                if (scrollBox.scrollTop >= max - 2 && !isAppendingSurah) {
+                    if (loadedMaxSurah >= 114) {
+                        stopAutoScroll();
+                        return;
+                    }
+                    await appendNextSurahIfNeeded();
+                }
+            } catch (e) { console.warn(e); }
+            if (autoScrollOn && runId === autoScrollRunId) {
+                autoScrollTimer = requestAnimationFrame(tick);
+            }
         }
         autoScrollTimer = requestAnimationFrame(tick);
     }
+
     function updateSpeedLabel() { const l = $('speed-label'); if (l) l.textContent = scrollSpeed.toFixed(2).replace(/0$/, '') + '×'; }
     updateSpeedLabel();
     $('speed-inc')?.addEventListener('click', () => {
@@ -1092,16 +1102,25 @@
             return '<div class="mushaf-line"><div class="mushaf-line-inner">' + textHtml + '</div></div>';
         }).join('');
 
+        container.classList.add('mushaf-page');
+        container.style.setProperty('--mushaf-line-count', String(pageData.lines.length));
+        container.innerHTML = linesHtml + '<div class="mushaf-verse-data" aria-hidden="true"></div>';
+
         const surahNumbers = [...new Set([...verseMap.values()].map(v => v.surah))];
-        const surahData = new Map();
-        await Promise.all(surahNumbers.map(async (n) => {
-            try { surahData.set(n, await fetchSurahWithFallback(n)); } catch (e) { surahData.set(n, null); }
-        }));
-        if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-        const hidden = [...verseMap.values()].map((v) => {
-            const ayahs = surahData.get(v.surah) || [];
-            const a = ayahs.find((x) => Number(x.num) === v.ayah);
-            return '<div class="ayah-block" id="page-ayah-' + v.surah + '-' + v.ayah + '" data-surah="' + v.surah + '" data-ayah="' + v.ayah + '"><div class="ayah-ru-text">' + esc(a ? a.ru : '') + '</div></div>';
+        Promise.all(surahNumbers.map(async (n) => {
+            try { return [n, await fetchSurahWithFallback(n)]; } catch (e) { return [n, null]; }
+        })).then((entries) => {
+            if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return;
+            const surahData = new Map(entries);
+            const verseBox = container.querySelector('.mushaf-verse-data');
+            if (!verseBox) return;
+            verseBox.innerHTML = [...verseMap.values()].map((v) => {
+                const ayahs = surahData.get(v.surah) || [];
+                const a = ayahs.find((x) => Number(x.num) === v.ayah);
+                return '<div class="ayah-block" id="page-ayah-' + v.surah + '-' + v.ayah + '" data-surah="' + v.surah + '" data-ayah="' + v.ayah + '"><div class="ayah-ru-text">' + esc(a ? a.ru : '') + '</div></div>';
+            }).join('');
+        });
+
         }).join('');
 
         container.classList.add('mushaf-page');
@@ -1135,18 +1154,20 @@
             const clone = container.cloneNode(true);
             clone.classList.add('mushaf-live-sheet');
             clone.setAttribute('aria-hidden', 'true');
+            // Переплет справа: лист поворачивается вокруг правого края
             clone.style.transformOrigin = 'right center';
-            clone.style.transform = dir === 1 ? 'rotateY(0deg)' : 'rotateY(-180deg)';
+            clone.style.transform = dir === 1 ? 'perspective(1400px) rotateY(0deg)' : 'perspective(1400px) rotateY(-165deg)';
             scrollBox.appendChild(clone);
             return clone;
         }
         function setLive(progress, dir) {
             if (!sheet) return;
-            const angle = dir === 1 ? (-progress * 180) : (-180 + progress * 180);
-            sheet.style.transform = 'rotateY(' + angle + 'deg)';
+            // При перелистывании вперед (свайп вправо, dx > 0) лист откидывается направо (+angle) или уходит за переплет
+            const angle = dir === 1 ? (progress * 115) : ((1 - progress) * 115);
+            sheet.style.transform = 'perspective(1400px) rotateY(' + angle + 'deg)';
             const shade = dir === 1 ? progress : (1 - progress);
-            sheet.style.setProperty('--sheet-shade', String(Math.min(1, shade * 1.4)));
-            sheet.style.boxShadow = '0 0 ' + (20 + progress * 30) + 'px rgba(0,0,0,' + (0.3 + progress * 0.4) + '), 0 0 22px rgba(251,191,36,' + (0.12 + progress * 0.2) + ')';
+            sheet.style.setProperty('--sheet-shade', String(Math.min(1, shade * 1.5)));
+            sheet.style.boxShadow = '-16px 0 ' + (24 + progress * 36) + 'px rgba(0,0,0,' + (0.45 + progress * 0.4) + '), 0 0 24px rgba(251,191,36,' + (0.2 + progress * 0.25) + ')';
         }
         function removeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
 
@@ -1156,9 +1177,9 @@
             const dir = forward ? 1 : -1;
             try {
                 if (sheet) {
-                    sheet.style.transition = 'transform .32s cubic-bezier(.42,.02,.28,1)';
+                    sheet.style.transition = 'transform .34s cubic-bezier(.25,.8,.25,1)';
                     setLive(1, dir);
-                    await new Promise(r => setTimeout(r, 320));
+                    await new Promise(r => setTimeout(r, 340));
                 }
                 removeSheet();
                 const nextPage = currentMushafPage + dir;
@@ -1179,7 +1200,8 @@
             if (Math.abs(dy) > Math.abs(dx) * 1.5) { if (!sheet) dragging = false; return; }
             if (Math.abs(dx) > 8) {
                 if (preventFn) preventFn();
-                const newDir = dx < 0 ? 1 : -1;
+                // Арабская книга (справа налево): свайп вправо (dx > 0) = следующая страница (+1), влево (dx < 0) = предыдущая (-1)
+                const newDir = dx > 0 ? 1 : -1;
                 if ((newDir === 1 && currentMushafPage >= 604) || (newDir === -1 && currentMushafPage <= 1)) return;
                 if (!sheet || direction !== newDir) {
                     removeSheet();
@@ -1187,10 +1209,11 @@
                     sheet = createSheet(direction);
                 }
                 if (!sheet) return;
-                const progress = Math.min(1, Math.abs(dx) / Math.max(140, window.innerWidth * 0.5));
+                const progress = Math.min(1, Math.abs(dx) / Math.max(120, window.innerWidth * 0.45));
                 setLive(progress, direction);
             }
         }
+
         function onEnd() {
             if (!dragging) return;
             dragging = false;
@@ -1510,9 +1533,17 @@
     }
 
     if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+            // Фоново кэшируем 1-ю и 2-ю суру (Аль-Бакара) в IndexedDB
+            setTimeout(() => {
+                fetchSurahWithFallback(1).catch(() => {});
+                fetchSurahWithFallback(2).catch(() => {});
+            }, 1500);
+        });
     }
 })();
+
 </script>
 </body>
 </html>
