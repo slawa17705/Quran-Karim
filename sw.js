@@ -1,8 +1,9 @@
-const CACHE_NAME = 'koran-osmanov-v29';
+const CACHE_NAME = 'koran-osmanov-v30';
 const QPC_FONT_CACHE = 'qpc2-page-fonts-v2';
 const GOOGLE_FONT_CACHE = 'google-fonts-v1';
 const APP_BASE = new URL('./', self.registration.scope);
-const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'icon.svg', 'Othericon.svg', 'mushaf-pages.json', 'mushaf-juz.json']
+const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'icon.svg', 'Othericon.svg', 'icon-192.png', 'icon-512.png', 'mushaf-pages.json', 'mushaf-juz.json']
+
     .map((path) => new URL(path, APP_BASE).toString());
 
 self.addEventListener('install', (event) => {
