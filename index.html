@@ -1017,7 +1017,11 @@
         try { return await request; } finally { inFlightMushafPages.delete(page); }
     }
     function prefetchAdjacentMushafPages(pageNum) {
-        [pageNum - 1, pageNum + 1].filter(p => p >= 1 && p <= 604).forEach(p => fetchMushafPageLayout(p).catch(() => {}));
+        [pageNum - 1, pageNum + 1].filter(p => p >= 1 && p <= 604).forEach((page) => {
+            fetchMushafPageLayout(page).catch(() => {});
+            const padded = String(page).padStart(3, '0');
+            loadQpcFont('QPCPage' + padded, 'QPC2/p' + padded + '.woff2').catch(() => {});
+        });
     }
 
     const QPC_FONT_REV = '3006b52dda1e8be4272c59b3b4174b415d5c5943';
