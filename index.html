@@ -280,7 +280,7 @@
             width: max-content; max-width: none; white-space: nowrap; direction: rtl; text-align: center;
             font-family: var(--mushaf-page-font, 'Amiri'), 'Amiri', serif;
             font-size: var(--ar-fs, 27px);
-            line-height: 1.15; color: #fde047;
+            line-height: 1.15; color: #fde047; unicode-bidi: bidi-override;
             text-shadow: 0 0 10px rgba(251, 191, 36, 0.5), 0 0 22px rgba(251, 191, 36, 0.22), 0 1px 0 rgba(0,0,0,.25);
             transform-origin: center center;
         }
@@ -553,7 +553,7 @@
     let autoScrollTimer = null;
     let autoScrollRunId = 0;
     let scrollSpeed = 1.0;
-    const SPEED_STEPS = [0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0];
+    const SPEED_STEPS = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0];
     let bookLayoutMode = 'scroll';
     let mushafPageMap = null;
     let mushafJuzMap = null;
@@ -948,7 +948,7 @@
             const elapsed = Math.min(50, now - last); last = now;
             try {
                 // Накопитель субпикселей, чтобы 1.0x плавно ехало на любых экранах
-                subPixelAcc += 1.35 * scrollSpeed * (elapsed / 16.67);
+                subPixelAcc += 2.0 * scrollSpeed * (elapsed / 16.67);
                 if (subPixelAcc >= 1) {
                     const step = Math.floor(subPixelAcc);
                     scrollBox.scrollTop += step;
@@ -1019,6 +1019,33 @@
         [pageNum - 1, pageNum + 1].filter(p => p >= 1 && p <= 604).forEach(p => fetchMushafPageLayout(p).catch(() => {}));
     }
 
+    const QPC_FONT_REV = '3006b52dda1e8be4272c59b3b4174b415d5c5943';
+    const QPC_FONT_CDN = 'https://cdn.jsdelivr.net/gh/zonetecde/mushaf-layout@' + QPC_FONT_REV + '/fonts/';
+    const QPC_FONT_RAW = 'https://raw.githubusercontent.com/zonetecde/mushaf-layout/' + QPC_FONT_REV + '/fonts/';
+    const qpcFontLoads = new Map();
+
+    async function loadQpcFont(family, relativePath) {
+        if (qpcFontLoads.has(family)) return qpcFontLoads.get(family);
+        const promise = (async () => {
+            if (typeof FontFace === 'undefined' || !document.fonts) return false;
+            for (const base of [QPC_FONT_CDN, QPC_FONT_RAW]) {
+                try {
+                    const face = new FontFace(family, 'url("' + base + relativePath + '")', { display: 'block' });
+                    await face.load();
+                    document.fonts.add(face);
+                    return true;
+                } catch (error) {
+                    console.warn('QPC font source failed:', relativePath, base, error);
+                }
+            }
+            return false;
+        })();
+        qpcFontLoads.set(family, promise);
+        const loaded = await promise;
+        if (!loaded) qpcFontLoads.delete(family);
+        return loaded;
+    }
+
     function fitMushafLines() {
         if (bookLayoutMode !== 'paged') return;
         const container = $('book-ayahs-container');
@@ -1028,13 +1055,13 @@
             if (!inner) return;
             inner.style.transform = 'none';
             inner.style.fontSize = '';
-            const avail = Math.max(0, line.clientWidth - 12);
-            const nat = inner.scrollWidth;
-            if (nat > avail && avail > 0) {
-                const base = parseFloat(getComputedStyle(inner).fontSize) || 24;
-                inner.style.fontSize = Math.max(12, base * avail / nat) + 'px';
-                const adj = inner.scrollWidth;
-                if (adj > avail) inner.style.transform = 'scaleX(' + Math.max(0.80, avail / adj) + ')';
+            const available = Math.max(0, line.clientWidth - 14);
+            const natural = inner.scrollWidth;
+            if (natural > available && available > 0) {
+                const base = parseFloat(getComputedStyle(inner).fontSize) || 27;
+                inner.style.fontSize = Math.max(9, base * available / natural) + 'px';
+                const adjusted = inner.scrollWidth;
+                if (adjusted > available) inner.style.transform = 'scaleX(' + (available / adjusted) + ')';
             }
         });
     }
@@ -1048,24 +1075,42 @@
         const scrollBox = $('book-page-scroll');
         const container = $('book-ayahs-container');
         if (!scrollBox || !container) return false;
-        try { await loadMushafData(); if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false; }
-        catch (e) { container.innerHTML = '<div style="padding:24px;text-align:center;">Не удалось загрузить разметку мусхафа.</div>'; return false; }
+
+        try {
+            await loadMushafData();
+            if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
+        } catch (error) {
+            container.innerHTML = '<div style="padding:24px;text-align:center;">Не удалось загрузить разметку мусхафа.</div>';
+            return false;
+        }
 
         const page = Math.min(604, Math.max(1, Number(pageNumber) || 1));
-        if (!container.children.length) {
-            container.innerHTML = '<div style="padding:28px;text-align:center;">⏳ Страница ' + page + '…</div>';
-        }
         let pageData;
-        try { pageData = await fetchMushafPageLayout(page); if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false; }
-        catch (e) { container.innerHTML = '<div style="padding:24px;text-align:center;">Не удалось получить страницу ' + page + '.</div>'; return false; }
+        try {
+            pageData = await fetchMushafPageLayout(page);
+            if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
+        } catch (error) {
+            container.innerHTML = '<div style="padding:24px;text-align:center;">Не удалось получить страницу ' + page + '.</div>';
+            return false;
+        }
 
+        const pageFontName = 'QPCPage' + String(page).padStart(3, '0');
+        const needsBasmala = pageData.lines.some(line => line.type === 'basmala');
+        const needsSurahFont = pageData.lines.some(line => line.type === 'surah-header');
+        const [pageFontLoaded, basmalaFontLoaded, surahFontLoaded] = await Promise.all([
+            loadQpcFont(pageFontName, 'QPC2/p' + String(page).padStart(3, '0') + '.woff2'),
+            needsBasmala ? loadQpcFont('QPC2Basmala', 'QPC2/QPC2BSML.ttf') : Promise.resolve(true),
+            needsSurahFont ? loadQpcFont('QPCSurahs', 'Surahs.ttf') : Promise.resolve(true)
+        ]);
+        if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
 
         currentMushafPage = page;
         const verseMap = new Map();
-        for (const line of pageData.lines) for (const w of (line.words || [])) {
-            const m = String(w.location || '').match(/^(\d+):(\d+)(?::\d+)?$/);
-            if (!m) continue;
-            verseMap.set(m[1] + ':' + m[2], { surah: Number(m[1]), ayah: Number(m[2]) });
+        for (const line of pageData.lines) {
+            for (const word of (line.words || [])) {
+                const match = String(word.location || '').match(/^(\d+):(\d+)(?::\d+)?$/);
+                if (match) verseMap.set(match[1] + ':' + match[2], { surah: Number(match[1]), ayah: Number(match[2]) });
+            }
         }
         const first = verseMap.values().next().value || { surah: mushafPageMap[page - 1].sura, ayah: mushafPageMap[page - 1].aya };
         currentSurah = targetSurah !== null ? Number(targetSurah) : first.surah;
@@ -1073,196 +1118,222 @@
         updateTopbar();
 
         const saved = getSavedPlace();
-        const qpcFont = 'QPCPage' + page;
-        const cdnFontsBase = 'https://cdn.jsdelivr' + '.net/gh/zonetecde/mushaf-layout@3006b52dda1e8be4272c59b3b4174b415d5c5943/fonts/';
-        if (!document.getElementById('qpc-shared-fonts')) {
-            const s = document.createElement('style');
-            s.id = 'qpc-shared-fonts';
-            s.textContent = '@font-face{font-family:"QPC2Basmala";src:url("' + cdnFontsBase + 'QPC2/QPC2BSML.ttf") format("truetype");font-display:block}' +
-                '@font-face{font-family:"QPCSurahs";src:url("' + cdnFontsBase + 'Surahs.ttf") format("truetype");font-display:block}';
-            document.head.appendChild(s);
-        }
-        if (!document.getElementById('qpc-font-' + page)) {
-            const s = document.createElement('style');
-            s.id = 'qpc-font-' + page;
-            s.textContent = '@font-face{font-family:"' + qpcFont + '";src:url("' + cdnFontsBase + 'QPC2/p' + String(page).padStart(3, '0') + '.woff2") format("woff2");font-display:block}';
-            document.head.appendChild(s);
-        }
-        container.style.setProperty('--mushaf-page-font', '"' + qpcFont + '"');
-
+        container.style.setProperty('--mushaf-page-font', pageFontLoaded ? '"' + pageFontName + '"' : "'Amiri'");
         const linesHtml = pageData.lines.map((line) => {
-            if (line.type === 'surah-header') return '<div class="mushaf-line mushaf-line-heading"><div class="mushaf-line-inner" data-fallback="' + esc(line.text || '') + '">' + esc(line.surah || '') + '</div></div>';
-            if (line.type === 'basmala') return '<div class="mushaf-line mushaf-line-basmala"><div class="mushaf-line-inner" data-fallback="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">' + esc(line.qpcV2 || '') + '</div></div>';
-            const groups = [];
-            for (const w of (line.words || [])) {
-                const m = String(w.location || '').match(/^(\d+):(\d+)(?::\d+)?$/);
-                if (!m) continue;
-                const key = m[1] + ':' + m[2];
-                let g = groups[groups.length - 1];
-                if (!g || g.key !== key) { g = { key, surah: Number(m[1]), ayah: Number(m[2]), words: [], fb: [] }; groups.push(g); }
-                g.words.push(w.qpcV2 || w.word || ''); g.fb.push(w.word || '');
+            if (line.type === 'surah-header') {
+                const title = surahFontLoaded ? (line.surah || '') : (line.text || '');
+                const family = surahFontLoaded ? 'QPCSurahs' : 'Amiri';
+                return '<div class="mushaf-line mushaf-line-heading"><div lang="ar" dir="rtl" class="mushaf-line-inner" style="font-family:' + family + ';" data-fallback="' + esc(line.text || '') + '">' + esc(title) + '</div></div>';
             }
-            const textHtml = groups.length ? groups.map((g) => {
-                const isSaved = saved && Number(saved.surahNum) === g.surah && Number(saved.ayahNum) === g.ayah;
-                return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + g.surah + '" data-ayah="' + g.ayah + '" data-fallback="' + esc(g.fb.join(' ')) + '">' + esc(g.words.join(' ')) + '</span>';
+            if (line.type === 'basmala') {
+                const basmala = basmalaFontLoaded ? (line.qpcV2 || '') : 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ';
+                const family = basmalaFontLoaded ? 'QPC2Basmala' : 'Amiri';
+                return '<div class="mushaf-line mushaf-line-basmala"><div lang="ar" dir="rtl" class="mushaf-line-inner" style="font-family:' + family + ';" data-fallback="بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ">' + esc(basmala) + '</div></div>';
+            }
+
+            const groups = [];
+            for (const word of (line.words || [])) {
+                const match = String(word.location || '').match(/^(\d+):(\d+)(?::\d+)?$/);
+                if (!match) continue;
+                const key = match[1] + ':' + match[2];
+                let group = groups[groups.length - 1];
+                if (!group || group.key !== key) {
+                    group = { key, surah: Number(match[1]), ayah: Number(match[2]), words: [], fallback: [] };
+                    groups.push(group);
+                }
+                group.words.push(pageFontLoaded ? (word.qpcV2 || word.word || '') : (word.word || ''));
+                group.fallback.push(word.word || '');
+            }
+            const textHtml = groups.length ? groups.map((group) => {
+                const isSaved = saved && Number(saved.surahNum) === group.surah && Number(saved.ayahNum) === group.ayah;
+                return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '" data-fallback="' + esc(group.fallback.join(' ')) + '">' + esc(group.words.join(' ')) + '</span>';
             }).join(' ') : esc(line.text || '');
-            return '<div class="mushaf-line"><div class="mushaf-line-inner">' + textHtml + '</div></div>';
+            return '<div class="mushaf-line"><div lang="ar" dir="rtl" class="mushaf-line-inner">' + textHtml + '</div></div>';
         }).join('');
 
         container.classList.add('mushaf-page');
         container.style.setProperty('--mushaf-line-count', String(pageData.lines.length));
         container.innerHTML = linesHtml + '<div class="mushaf-verse-data" aria-hidden="true"></div>';
 
-        const surahNumbers = [...new Set([...verseMap.values()].map(v => v.surah))];
-        Promise.all(surahNumbers.map(async (n) => {
-            try { return [n, await fetchSurahWithFallback(n)]; } catch (e) { return [n, null]; }
+        const surahNumbers = [...new Set([...verseMap.values()].map(value => value.surah))];
+        Promise.all(surahNumbers.map(async (number) => {
+            try { return [number, await fetchSurahWithFallback(number)]; }
+            catch (error) { return [number, null]; }
         })).then((entries) => {
             if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return;
             const surahData = new Map(entries);
             const verseBox = container.querySelector('.mushaf-verse-data');
             if (!verseBox) return;
-            verseBox.innerHTML = [...verseMap.values()].map((v) => {
-                const ayahs = surahData.get(v.surah) || [];
-                const a = ayahs.find((x) => Number(x.num) === v.ayah);
-                return '<div class="ayah-block" id="page-ayah-' + v.surah + '-' + v.ayah + '" data-surah="' + v.surah + '" data-ayah="' + v.ayah + '"><div class="ayah-ru-text">' + esc(a ? a.ru : '') + '</div></div>';
+            verseBox.innerHTML = [...verseMap.values()].map((value) => {
+                const ayahs = surahData.get(value.surah) || [];
+                const ayah = ayahs.find(item => Number(item.num) === value.ayah);
+                return '<div class="ayah-block" id="page-ayah-' + value.surah + '-' + value.ayah + '" data-surah="' + value.surah + '" data-ayah="' + value.ayah + '"><div class="ayah-ru-text">' + esc(ayah ? ayah.ru : '') + '</div></div>';
             }).join('');
         });
 
-
         bindAyahTapHandlers(container);
-
-        const fontLoads = [document.fonts.load('24px "' + qpcFont + '"')];
-        if (pageData.lines.some(l => l.type === 'basmala')) fontLoads.push(document.fonts.load('24px "QPC2Basmala"'));
-        if (pageData.lines.some(l => l.type === 'surah-header')) fontLoads.push(document.fonts.load('24px "QPCSurahs"'));
-        try { await Promise.all(fontLoads); } catch (e) {}
-        if (req !== mushafRenderRequest || bookLayoutMode !== 'paged') return false;
-        if (!document.fonts.check('24px "' + qpcFont + '"')) container.querySelectorAll('.mushaf-ayah').forEach(w => { w.textContent = w.dataset.fallback || ''; });
-        if (!document.fonts.check('24px "QPC2Basmala"')) container.querySelectorAll('.mushaf-line-basmala .mushaf-line-inner').forEach(l => { l.textContent = l.dataset.fallback || ''; });
-        if (!document.fonts.check('24px "QPCSurahs"')) container.querySelectorAll('.mushaf-line-heading .mushaf-line-inner').forEach(l => { l.textContent = l.dataset.fallback || ''; });
-
-        fitMushafLines();
-
-        scrollBox.scrollTop = 0; scrollBox.scrollLeft = 0;
+        requestAnimationFrame(() => {
+            if (req === mushafRenderRequest && bookLayoutMode === 'paged') fitMushafLines();
+        });
+        scrollBox.scrollTop = 0;
+        scrollBox.scrollLeft = 0;
         prefetchAdjacentMushafPages(page);
         return true;
     }
+
     (function initMushafSwipe() {
         const scrollBox = $('book-page-scroll');
         if (!scrollBox) return;
-        let dragging = false, startX = 0, startY = 0, dx = 0, sheet = null, direction = 0, turning = false, preloadedPage = 0;
+
+        let pointerId = null;
+        let dragging = false;
+        let turning = false;
+        let startX = 0;
+        let startY = 0;
+        let deltaX = 0;
+        let direction = 0;
+        let startPage = 1;
+        let sheet = null;
+        let suppressClickUntil = 0;
+
+        function removeSheet() {
+            if (sheet) sheet.remove();
+            sheet = null;
+        }
 
         function createSheet() {
-            const container = $('book-ayahs-container');
-            if (!container) return null;
-            const clone = container.cloneNode(true);
+            const page = $('book-ayahs-container');
+            if (!page) return null;
+            const clone = page.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.querySelectorAll('[id]').forEach(element => element.removeAttribute('id'));
             clone.classList.add('mushaf-live-sheet');
             clone.setAttribute('aria-hidden', 'true');
-            clone.style.transformOrigin = 'right center';
+            clone.style.transformOrigin = direction === 1 ? 'right center' : 'left center';
             clone.style.transform = 'perspective(1600px) rotateY(0deg)';
             scrollBox.appendChild(clone);
             return clone;
         }
-        function setLive(progress, dir) {
+
+        function setSheetProgress(progress) {
             if (!sheet) return;
-            // При перелистывании вперед (dx > 0) лист откидывается направо (+angle), открывая следующую страницу под ним
-            const angle = dir === 1 ? (progress * 105) : (-progress * 105);
-            sheet.style.transformOrigin = dir === 1 ? 'right center' : 'left center';
+            const angle = direction === 1 ? progress * 115 : -progress * 115;
+            sheet.style.transformOrigin = direction === 1 ? 'right center' : 'left center';
             sheet.style.transform = 'perspective(1600px) rotateY(' + angle + 'deg)';
-            sheet.style.setProperty('--sheet-shade', String(Math.min(1, progress * 1.4)));
-            const shadowX = dir === 1 ? -18 : 18;
-            sheet.style.boxShadow = shadowX + 'px 0 ' + (24 + progress * 34) + 'px rgba(0,0,0,' + (0.45 + progress * 0.4) + '), 0 0 24px rgba(251,191,36,' + (0.2 + progress * 0.25) + ')';
-        }
-        function removeSheet() { if (sheet) { sheet.remove(); sheet = null; } }
-
-        async function finishTurn(forward) {
-            if (turning) { removeSheet(); return; }
-            turning = true;
-            const dir = forward ? 1 : -1;
-            const nextPage = currentMushafPage + dir;
-            try {
-                if (nextPage >= 1 && nextPage <= 604 && preloadedPage !== nextPage) {
-                    await renderMushafPage(nextPage);
-                }
-                if (sheet) {
-                    sheet.style.transition = 'transform .32s cubic-bezier(.22,.8,.28,1)';
-                    setLive(1, dir);
-                    await new Promise(r => setTimeout(r, 320));
-                }
-                removeSheet();
-            } finally { turning = false; preloadedPage = 0; }
+            sheet.style.setProperty('--sheet-shade', String(Math.min(1, progress * 1.35)));
+            const shadow = 18 + progress * 34;
+            const shadowX = direction === 1 ? -1 : 1;
+            sheet.style.boxShadow = (shadowX * shadow) + 'px 0 ' + (24 + progress * 34) + 'px rgba(0,0,0,' + (0.45 + progress * 0.35) + ')';
         }
 
-        function onStart(x, y, target) {
-            if (bookLayoutMode !== 'paged' || turning) return;
-            if (target.closest('button, select, input, #ayah-action-bar')) return;
-            dragging = true; startX = x; startY = y; dx = 0; direction = 0; preloadedPage = 0;
-        }
-        function onMove(x, y, preventFn) {
-            if (!dragging || bookLayoutMode !== 'paged' || turning) return;
-            dx = x - startX;
-            const dy = y - startY;
-            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-            if (Math.abs(dy) > Math.abs(dx) * 1.5) { if (!sheet) dragging = false; return; }
-            if (Math.abs(dx) > 8) {
-                if (preventFn) preventFn();
-                // Свайп вправо (dx > 0) = следующая страница (+1), свайп влево (dx < 0) = предыдущая (-1)
-                const newDir = dx > 0 ? 1 : -1;
-                const nextPage = currentMushafPage + newDir;
-                if (nextPage < 1 || nextPage > 604) return;
-                if (!sheet || direction !== newDir) {
-                    removeSheet();
-                    direction = newDir;
-                    sheet = createSheet();
-                    // Сразу рендерим следующую страницу ПОД живым листом, чтобы при сгибе была видна новая страница
-                    preloadedPage = nextPage;
-                    renderMushafPage(nextPage).catch(() => {});
-                }
-                if (!sheet) return;
-                const progress = Math.min(1, Math.abs(dx) / Math.max(120, window.innerWidth * 0.45));
-                setLive(progress, direction);
-            }
-        }
-        function onEnd() {
-            if (!dragging) return;
-            dragging = false;
-            if (!sheet) return;
-            const threshold = Math.max(55, window.innerWidth * 0.16);
-            const forward = direction === 1;
-            const prevPage = currentMushafPage - direction;
-            if (Math.abs(dx) > threshold) {
-                finishTurn(forward);
+        function clearGesture(animateBack = false) {
+            if (animateBack && sheet) {
+                sheet.style.transition = 'transform .22s ease-out';
+                sheet.style.transform = 'perspective(1600px) rotateY(0deg)';
+                setTimeout(removeSheet, 230);
             } else {
-                sheet.style.transition = 'transform .24s ease-out';
-                setLive(0, direction);
-                setTimeout(async () => {
-                    if (preloadedPage && prevPage >= 1 && prevPage <= 604) {
-                        await renderMushafPage(prevPage);
-                    }
-                    removeSheet();
-                    preloadedPage = 0;
-                }, 240);
+                removeSheet();
             }
-            dx = 0; direction = 0;
+            dragging = false;
+            pointerId = null;
+            deltaX = 0;
+            direction = 0;
         }
 
-        scrollBox.addEventListener('touchstart', (e) => {
-            if (e.touches.length === 1) onStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
-        }, { passive: true });
-        scrollBox.addEventListener('touchmove', (e) => {
-            if (e.touches.length === 1) onMove(e.touches[0].clientX, e.touches[0].clientY, () => e.preventDefault());
+        async function completeTurn(targetPage, turnDirection) {
+            if (turning) return;
+            turning = true;
+            try {
+                await fetchMushafPageLayout(targetPage);
+                const rendered = await renderMushafPage(targetPage);
+                if (!rendered) throw new Error('Не удалось отобразить страницу ' + targetPage);
+                if (sheet) {
+                    sheet.style.transition = 'transform .34s cubic-bezier(.22,.8,.28,1)';
+                    sheet.style.transformOrigin = turnDirection === 1 ? 'right center' : 'left center';
+                    sheet.style.setProperty('--sheet-shade', '1');
+                    sheet.style.transform = 'perspective(1600px) rotateY(' + (turnDirection === 1 ? 180 : -180) + 'deg)';
+                    await new Promise(resolve => setTimeout(resolve, 350));
+                }
+            } catch (error) {
+                console.warn('Mushaf page turn failed:', error);
+                if (currentMushafPage !== startPage) await renderMushafPage(startPage);
+            } finally {
+                removeSheet();
+                dragging = false;
+                pointerId = null;
+                deltaX = 0;
+                direction = 0;
+                turning = false;
+            }
+        }
+
+        scrollBox.addEventListener('pointerdown', (event) => {
+            if (bookLayoutMode !== 'paged' || turning || pointerId !== null) return;
+            if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return;
+            if (event.target.closest('button, select, input, textarea, #ayah-action-bar, .book-bottom-bar')) return;
+            pointerId = event.pointerId;
+            dragging = true;
+            startX = event.clientX;
+            startY = event.clientY;
+            deltaX = 0;
+            direction = 0;
+            startPage = currentMushafPage;
+            try { scrollBox.setPointerCapture(event.pointerId); } catch (error) {}
+        });
+
+        scrollBox.addEventListener('pointermove', (event) => {
+            if (!dragging || event.pointerId !== pointerId || bookLayoutMode !== 'paged' || turning) return;
+            deltaX = event.clientX - startX;
+            const deltaY = event.clientY - startY;
+            if (Math.abs(deltaX) < 10 && Math.abs(deltaY) < 10) return;
+            if (Math.abs(deltaY) > Math.abs(deltaX) * 1.2) {
+                clearGesture(false);
+                return;
+            }
+            event.preventDefault();
+            // В арабском мусхафе движение пальца влево открывает следующую страницу.
+            const nextDirection = deltaX < 0 ? 1 : -1;
+            const targetPage = startPage + nextDirection;
+            if (targetPage < 1 || targetPage > 604) return;
+            if (!sheet || direction !== nextDirection) {
+                removeSheet();
+                direction = nextDirection;
+                sheet = createSheet();
+                fetchMushafPageLayout(targetPage).catch(error => console.warn('Page prefetch failed:', error));
+            }
+            if (!sheet) return;
+            setSheetProgress(Math.min(1, Math.abs(deltaX) / Math.max(100, window.innerWidth * 0.42)));
         }, { passive: false });
-        scrollBox.addEventListener('touchend', onEnd, { passive: true });
-        scrollBox.addEventListener('touchcancel', onEnd, { passive: true });
 
-        scrollBox.addEventListener('mousedown', (e) => {
-            if (e.button === 0) onStart(e.clientX, e.clientY, e.target);
+        scrollBox.addEventListener('pointerup', (event) => {
+            if (!dragging || event.pointerId !== pointerId) return;
+            const threshold = Math.max(48, window.innerWidth * 0.14);
+            const shouldTurn = !!sheet && direction !== 0 && Math.abs(deltaX) >= threshold;
+            const targetPage = startPage + direction;
+            const turnDirection = direction;
+            if (shouldTurn && targetPage >= 1 && targetPage <= 604) {
+                suppressClickUntil = performance.now() + 450;
+                completeTurn(targetPage, turnDirection);
+            } else {
+                clearGesture(!!sheet);
+            }
+            try { if (scrollBox.hasPointerCapture(event.pointerId)) scrollBox.releasePointerCapture(event.pointerId); } catch (error) {}
         });
-        window.addEventListener('mousemove', (e) => {
-            if (dragging) onMove(e.clientX, e.clientY, () => e.preventDefault());
-        });
-        window.addEventListener('mouseup', () => { if (dragging) onEnd(); });
+
+        const cancelGesture = (event) => {
+            if (pointerId === null || (event.pointerId !== undefined && event.pointerId !== pointerId)) return;
+            clearGesture(!!sheet);
+        };
+        scrollBox.addEventListener('pointercancel', cancelGesture);
+        scrollBox.addEventListener('lostpointercapture', cancelGesture);
+        scrollBox.addEventListener('click', (event) => {
+            if (performance.now() <= suppressClickUntil) {
+                event.preventDefault();
+                event.stopPropagation();
+                suppressClickUntil = 0;
+            }
+        }, true);
     })();
-
 
     function setBookLayoutMode(mode) {
         const resumeAuto = autoScrollOn;
@@ -1326,63 +1397,82 @@
         inFlightSurahs.clear(); inFlightMushafPages.clear();
         updateMiniCoverLabel();
     }
-    $('book-close-btn')?.addEventListener('click', closeFullscreenBook);
 
-    (function bindCoverHold() {
-        if (!miniBook) return;
-        let rafId = null, startTime = 0, activeId = null, completed = false, sx = 0, sy = 0;
-        function clear() {
-            if (rafId !== null) cancelAnimationFrame(rafId);
-            rafId = null; activeId = null;
-            miniBook.classList.remove('pressing', 'hold-active');
-            const o = $('hold-ring-overlay'); if (o) o.style.display = 'none';
-            const f = $('hold-progress-fill'); if (f) f.style.width = '0%';
+    function bindThreeSecondHold(target, label, action, ignoreSelector = '') {
+        if (!target) return;
+        let activePointer = null;
+        let startX = 0;
+        let startY = 0;
+        let startTime = 0;
+        let frameId = null;
+
+        function reset() {
+            if (frameId !== null) cancelAnimationFrame(frameId);
+            frameId = null;
+            activePointer = null;
+            target.classList.remove('pressing', 'hold-active');
+            const overlay = $('hold-ring-overlay');
+            if (overlay) overlay.style.display = 'none';
+            const fill = $('hold-progress-fill');
+            if (fill) fill.style.width = '0%';
         }
-        miniBook.addEventListener('pointerdown', (e) => {
-            if (activeId !== null) return;
-            if (e.button !== undefined && e.button !== 0) return;
-            activeId = e.pointerId; completed = false; sx = e.clientX; sy = e.clientY;
-            miniBook.classList.add('pressing');
-            try { miniBook.setPointerCapture(e.pointerId); } catch (err) {}
-            startTime = performance.now();
-            const o = $('hold-ring-overlay'); if (o) o.style.display = 'flex';
-            const t = $('hold-ring-text'); if (t) t.textContent = 'Удерживайте 3 секунды, чтобы открыть книгу...';
-            const f = $('hold-progress-fill'); if (f) f.style.width = '0%';
-            function step(now) {
-                if (activeId === null || completed) return;
-                miniBook.classList.add('hold-active');
-                              const pct = Math.min(100, ((now - startTime) / 3000) * 100);
-                const ff = $('hold-progress-fill'); 
-                if (ff) ff.style.width = pct + '%';
-                
-                if (pct >= 100) { 
-                    completed = true; 
-                    clear(); 
-                    openFullscreenBook(); 
-                    return; 
-                }
-                rafId = requestAnimationFrame(step);
+
+        function progress(now) {
+            if (activePointer === null) return;
+            const percent = Math.min(100, ((now - startTime) / 3000) * 100);
+            target.classList.add('hold-active');
+            const fill = $('hold-progress-fill');
+            if (fill) fill.style.width = percent + '%';
+            if (percent >= 100) {
+                reset();
+                action();
+                return;
             }
-            rafId = requestAnimationFrame(step);
+            frameId = requestAnimationFrame(progress);
+        }
+
+        target.addEventListener('pointerdown', (event) => {
+            if (activePointer !== null || event.isPrimary === false) return;
+            if (event.pointerType === 'mouse' && event.button !== 0) return;
+            if (ignoreSelector && event.target.closest(ignoreSelector)) return;
+            activePointer = event.pointerId;
+            startX = event.clientX;
+            startY = event.clientY;
+            startTime = performance.now();
+            target.classList.add('pressing');
+            const overlay = $('hold-ring-overlay');
+            if (overlay) overlay.style.display = 'flex';
+            const text = $('hold-ring-text');
+            if (text) text.textContent = label;
+            const fill = $('hold-progress-fill');
+            if (fill) fill.style.width = '0%';
+            if (target === miniBook) {
+                try { target.setPointerCapture(event.pointerId); } catch (error) {}
+            }
+            frameId = requestAnimationFrame(progress);
         });
-        
-        miniBook.addEventListener('pointermove', (e) => {
-            if (activeId === null || e.pointerId !== activeId) return;
-            if (Math.hypot(e.clientX - sx, e.clientY - sy) > 40) clear();
+
+        const moveTarget = target === miniBook ? target : window;
+        moveTarget.addEventListener('pointermove', (event) => {
+            if (activePointer === null || event.pointerId !== activePointer) return;
+            if (Math.hypot(event.clientX - startX, event.clientY - startY) > 24) reset();
         });
-        
-        miniBook.addEventListener('pointerup', (e) => {
-            if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
-            clear();
+        moveTarget.addEventListener('pointerup', (event) => {
+            if (activePointer !== null && event.pointerId === activePointer) reset();
         });
-        
-        miniBook.addEventListener('pointercancel', (e) => {
-            if (activeId === null || (e.pointerId !== undefined && e.pointerId !== activeId)) return;
-            clear();
+        moveTarget.addEventListener('pointercancel', (event) => {
+            if (activePointer !== null && event.pointerId === activePointer) reset();
         });
-        
-        miniBook.addEventListener('contextmenu', (e) => { if (activeId !== null) e.preventDefault(); });
-    })();
+        target.addEventListener('contextmenu', (event) => {
+            if (activePointer !== null) event.preventDefault();
+        });
+    }
+
+    bindThreeSecondHold(miniBook, 'Удерживайте 3 секунды, чтобы открыть книгу...', openFullscreenBook);
+    bindThreeSecondHold(fullscreenBook, 'Удерживайте 3 секунды, чтобы закрыть книгу...', closeFullscreenBook,
+        'button, select, input, textarea, #ayah-action-bar, .book-bottom-bar');
+    bindThreeSecondHold($('book-close-btn'), 'Удерживайте 3 секунды, чтобы закрыть книгу...', closeFullscreenBook);
+
 
     function openSurahList() {
         const panel = $('surah-list-panel');
