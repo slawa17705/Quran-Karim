@@ -1228,9 +1228,15 @@
 
         function clearGesture(animateBack = false) {
             if (animateBack && sheet) {
-                sheet.style.transition = 'transform .22s ease-out';
-                sheet.style.transform = 'perspective(1600px) rotateY(0deg)';
-                setTimeout(removeSheet, 230);
+                turning = true;
+                const oldSheet = sheet;
+                sheet = null;
+                oldSheet.style.transition = 'transform .22s ease-out';
+                oldSheet.style.transform = 'perspective(1600px) rotateY(0deg)';
+                setTimeout(() => {
+                    oldSheet.remove();
+                    turning = false;
+                }, 230);
             } else {
                 removeSheet();
             }
@@ -1313,6 +1319,8 @@
             const turnDirection = direction;
             if (shouldTurn && targetPage >= 1 && targetPage <= 604) {
                 suppressClickUntil = performance.now() + 450;
+                dragging = false;
+                pointerId = null;
                 completeTurn(targetPage, turnDirection);
             } else {
                 clearGesture(!!sheet);
