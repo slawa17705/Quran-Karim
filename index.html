@@ -287,6 +287,7 @@
         .mushaf-line-heading .mushaf-line-inner { font-family: 'QPCSurahs', serif; font-size: clamp(17px, 2.5vw, 25px); color: #fbbf24; font-weight: 700; padding: 2px 20px; border-bottom: 1px solid rgba(251,191,36,.42); text-shadow: 0 0 12px rgba(251, 191, 36, 0.55); }
         .mushaf-line-basmala .mushaf-line-inner { font-family: 'QPC2Basmala', serif; font-size: clamp(20px, 3vw, 29px); color: #fcd34d; text-shadow: 0 0 14px rgba(251, 191, 36, 0.6), 0 0 30px rgba(251, 191, 36, 0.3); }
         .mushaf-ayah { cursor: pointer; border-radius: 4px; transition: background .18s ease, color .18s ease; }
+        .mushaf-unicode-fallback { font-family: 'Amiri', serif !important; }
         .mushaf-ayah.is-bookmarked { color: #fff3b0; background: rgba(251,191,36,.16); text-decoration: underline; text-decoration-color: rgba(251,191,36,.75); text-underline-offset: 3px; text-shadow: 0 0 14px rgba(253, 224, 71, 0.6); }
         .mushaf-ayah.selected-ayah { background: rgba(253,224,71,.26); color: #fffbe6; }
         .mushaf-verse-data { display: none !important; }
@@ -1141,12 +1142,16 @@
                     group = { key, surah: Number(match[1]), ayah: Number(match[2]), words: [], fallback: [] };
                     groups.push(group);
                 }
-                group.words.push(pageFontLoaded ? (word.qpcV2 || word.word || '') : (word.word || ''));
+                if (pageFontLoaded && word.qpcV2) {
+                    group.words.push('<span class="mushaf-qpc-glyph">' + esc(word.qpcV2) + '</span>');
+                } else {
+                    group.words.push('<span class="mushaf-unicode-fallback">' + esc(word.word || '') + '</span>');
+                }
                 group.fallback.push(word.word || '');
             }
             const textHtml = groups.length ? groups.map((group) => {
                 const isSaved = saved && Number(saved.surahNum) === group.surah && Number(saved.ayahNum) === group.ayah;
-                return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '" data-fallback="' + esc(group.fallback.join(' ')) + '">' + esc(group.words.join(' ')) + '</span>';
+                return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '" data-fallback="' + esc(group.fallback.join(' ')) + '">' + group.words.join(' ') + '</span>';
             }).join(' ') : esc(line.text || '');
             return '<div class="mushaf-line"><div lang="ar" dir="rtl" class="mushaf-line-inner">' + textHtml + '</div></div>';
         }).join('');
