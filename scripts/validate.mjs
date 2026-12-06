@@ -27,6 +27,7 @@ if (!source.includes('new FontFace(family') ||
     !source.includes('pageFontLoaded ?') ||
     !source.includes('mushaf-qpc-glyph') ||
     !source.includes('mushaf-unicode-fallback') ||
+    !source.includes("loadQpcFont('QPCPage' + padded") ||
     !source.includes('unicode-bidi: bidi-override')) {
   throw new Error('QPC2 glyphs must only render after the exact page font loads, with Unicode fallback');
 }
