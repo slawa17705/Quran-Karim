@@ -12,7 +12,7 @@ const serviceWorker = readFileSync('sw.js', 'utf8');
 if (!serviceWorker.includes('mushaf-pages.json') || !serviceWorker.includes('mushaf-juz.json')) {
   throw new Error('Service worker must precache Mushaf metadata');
 }
-if (!serviceWorker.includes("koran-osmanov-v27") ||
+if (!serviceWorker.includes("koran-osmanov-v33") ||
     !serviceWorker.includes("QPC_FONT_CACHE") ||
     !serviceWorker.includes("/fonts/QPC2/") ||
     !serviceWorker.includes("QPC2BSML.ttf") ||
@@ -41,14 +41,32 @@ if (!source.includes("if (autoScrollOn) autoScrollTimer = requestAnimationFrame(
 if (!source.includes('autoScrollRunId') || !source.includes('runId !== autoScrollRunId')) throw new Error('Auto-read must invalidate stale animation frames after pause or mode changes');
 if (!source.includes('if (runId === autoScrollRunId) stopAutoScroll()')) throw new Error('A stale auto-read failure must not stop a newer session');
 if (source.includes('#book-fullscreen.is-paged #auto-scroll-btn')) throw new Error('Auto-read controls must remain visible in Mushaf mode');
-if (!source.includes("bindHoldAction(miniBook") || !source.includes("bindHoldAction(fullscreenBook") ||
+if (!source.includes("bindThreeSecondHold(miniBook") || !source.includes("bindThreeSecondHold(fullscreenBook") ||
+    !source.includes("bindThreeSecondHold($('book-close-btn')") ||
+    source.includes("$('book-close-btn')?.addEventListener('click', closeFullscreenBook)") ||
     source.includes("miniBook?.addEventListener('click'") || !source.includes("/ 3000) * 100")) {
   throw new Error('Book opening and closing must require one continuous three-second hold');
+}
+if (!source.includes("const nextDirection = deltaX < 0 ? 1 : -1") ||
+    !source.includes("startPage + direction") ||
+    source.includes("renderMushafPage(nextPage).catch")) {
+  throw new Error('Mushaf swipe must turn one page in RTL direction without rendering during the drag');
+}
+if (!source.includes("new FontFace(family") ||
+    !source.includes("QPC_FONT_RAW") ||
+    !source.includes("word.qpcV2 || word.word") ||
+    !source.includes("pageFontLoaded ?") ||
+    !source.includes("unicode-bidi: bidi-override")) {
+  throw new Error('QPC2 glyphs must only render after the exact page font loads, with Unicode fallback');
+}
+if (!source.includes("const SPEED_STEPS = [0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0]") ||
+    !source.includes("subPixelAcc += 2.0 * scrollSpeed")) {
+  throw new Error('Feed auto-scroll must expose a wider speed range and apply it proportionally');
 }
 if (!source.includes("word.qpcV2 || word.word") ||
     !source.includes("line.qpcV2 || ''") ||
     !source.includes("line.surah || ''") ||
-    !source.includes("fonts/QPC2/p") ||
+    !source.includes("QPC2/p") ||
     !source.includes("QPC2Basmala") ||
     !source.includes("QPCSurahs") ||
     !source.includes("document.fonts.load") ||
