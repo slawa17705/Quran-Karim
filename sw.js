@@ -1,5 +1,5 @@
-const CACHE_NAME = 'koran-osmanov-v32';
-const QPC_FONT_CACHE = 'qpc2-page-fonts-v2';
+const CACHE_NAME = 'koran-osmanov-v33';
+const QPC_FONT_CACHE = 'qpc2-page-fonts-v3';
 const GOOGLE_FONT_CACHE = 'google-fonts-v1';
 const APP_BASE = new URL('./', self.registration.scope);
 const STATIC_ASSETS = ['', 'index.html', 'manifest.json', 'icon.svg', 'Othericon.svg', 'icon-192.png', 'icon-512.png', 'mushaf-pages.json', 'mushaf-juz.json']
@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(req.url);
 
     // Кэширование Google Fonts (Amiri, Inter)
-    if (url.hostname === 'https://googleapis.com' || url.hostname === 'https://gstatic.com') {
+    if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
         event.respondWith((async () => {
             const cache = await caches.open(GOOGLE_FONT_CACHE);
             const cached = await cache.match(req, { ignoreSearch: true });
@@ -56,7 +56,7 @@ self.addEventListener('fetch', (event) => {
     }
 
     // Кэширование шрифтов QPC2 для мусхафа
-    const isQpcFont = (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'https://githubusercontent.com') &&
+    const isQpcFont = (url.hostname === 'cdn.jsdelivr.net' || url.hostname === 'raw.githubusercontent.com') &&
         url.pathname.includes('/mushaf-layout/') &&
         url.pathname.includes('/fonts/') &&
         (url.pathname.endsWith('.woff2') || url.pathname.endsWith('.ttf'));
