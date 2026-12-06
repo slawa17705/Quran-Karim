@@ -8,7 +8,7 @@ scripts.forEach((match, index) => new vm.Script(match[1], { filename: `index.htm
 
 const serviceWorkerSource = readFileSync('sw.js', 'utf8');
 new vm.Script(serviceWorkerSource, { filename: 'sw.js' });
-for (const required of ['mushaf-pages.json', 'mushaf-juz.json', 'koran-osmanov-v33', 'qpc2-page-fonts-v3', 'cdn.jsdelivr.net', 'raw.githubusercontent.com']) {
+for (const required of ['mushaf-pages.json', 'mushaf-juz.json', 'koran-osmanov-v34', 'qpc2-page-fonts-v4', 'cdn.jsdelivr.net', 'raw.githubusercontent.com', '/mushaf-layout@']) {
   if (!serviceWorkerSource.includes(required)) throw new Error('Service worker missing: ' + required);
 }
 
