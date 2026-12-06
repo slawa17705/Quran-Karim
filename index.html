@@ -1152,7 +1152,7 @@
             const textHtml = groups.length ? groups.map((group) => {
                 const isSaved = saved && Number(saved.surahNum) === group.surah && Number(saved.ayahNum) === group.ayah;
                 return '<span class="mushaf-ayah' + (isSaved ? ' is-bookmarked' : '') + '" data-surah="' + group.surah + '" data-ayah="' + group.ayah + '" data-fallback="' + esc(group.fallback.join(' ')) + '">' + group.words.join(' ') + '</span>';
-            }).join(' ') : esc(line.text || '');
+            }).join(' ') : '<span class="mushaf-unicode-fallback">' + esc(line.text || '') + '</span>';
             return '<div class="mushaf-line"><div lang="ar" dir="rtl" class="mushaf-line-inner">' + textHtml + '</div></div>';
         }).join('');
 
